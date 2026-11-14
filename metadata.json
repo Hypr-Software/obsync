@@ -1,0 +1,6 @@
+{
+  "name": "Obsync",
+  "description": "Battery-conscious monochrome GitHub vault sync for Obsidian using native Git binaries and instant focus detection.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
