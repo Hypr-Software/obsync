@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Backups are disabled (android:allowBackup="false"). Sensitive auth tokens and local Git state are never backed up. -->
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="database" path="." />
+    <exclude domain="file" path="datastore/" />
+    <exclude domain="file" path="obsync_git/" />
+    <exclude domain="file" path="pending_crash.json" />
+</full-backup-content>
