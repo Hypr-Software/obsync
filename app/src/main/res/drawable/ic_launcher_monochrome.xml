@@ -1,0 +1,46 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Top-right sync arc -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M34,47 A22,22 0 0,1 72,41"
+        android:strokeWidth="4.6"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+    <!-- Top-right arrowhead -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M65.5,41 L72.5,41.5 L71,34.5"
+        android:strokeWidth="4.6"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Bottom-left sync arc -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M74,61 A22,22 0 0,1 36,67"
+        android:strokeWidth="4.6"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+    <!-- Bottom-left arrowhead -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M42.5,67 L35.5,66.5 L37,73.5"
+        android:strokeWidth="4.6"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Faceted Obsidian crystal silhouette -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M56,33 L64,43 L68,58 L61,72 L46,74 L40,62 L42,46 Z" />
+    <!-- Subtle inner facet cut for monochrome depth -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M56,33 L54,54 L61,72 M42,46 L54,54 L68,58"
+        android:strokeWidth="1.6"
+        android:strokeColor="#00000000" />
+</vector>
