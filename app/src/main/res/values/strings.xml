@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">Obsync</string>
+    <string name="accessibility_service_label">Obsync Engine</string>
+    <string name="accessibility_service_description">Detects when Obsidian opens or loses focus without background polling so Obsync can pull updates or commit and push your vault automatically.</string>
+    <string name="error_no_internet">Network connection required for GitHub sync.</string>
+    <string name="error_storage_permission">All Files Access is required for native Git to manage your Obsidian vault folder.</string>
+    <string name="onboarding_welcome_title">Welcome to Obsync</string>
+    <string name="onboarding_welcome_tagline">Obsidian Sync for Android. Fixed</string>
+    <string name="onboarding_github_title">Connect to GitHub</string>
+    <string name="onboarding_github_subtitle">Sign in so Obsync can securely access your vault repository.</string>
+    <string name="onboarding_repo_title">Select Repository</string>
+    <string name="onboarding_repo_subtitle">Choose which GitHub repository to clone as your Obsidian vault.</string>
+    <string name="onboarding_permissions_title">Device Permissions</string>
+    <string name="onboarding_permissions_subtitle">Grant storage access to clone your vault and optional permissions for instant auto-sync.</string>
+    <string name="onboarding_location_title">Vault Location</string>
+    <string name="onboarding_location_subtitle">Pick where on your device to clone your vault, then confirm to start.</string>
+    <string name="pill_status_syncing">Syncing</string>
+    <string name="pill_status_synced">Synced</string>
+    <string name="pill_status_offline">Offline</string>
+    <string name="pill_status_warning">Warning</string>
+    <string name="pill_status_error">Sync failed</string>
+    <string name="error_github_auth_unavailable">GitHub auth cannot be used at the moment.</string>
+</resources>
