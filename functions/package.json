@@ -1,0 +1,21 @@
+{
+  "name": "obsync-oauth-functions",
+  "private": true,
+  "description": "GitHub OAuth token exchange and silent refresh proxy for Obsync.",
+  "main": "lib/index.js",
+  "scripts": {
+    "build": "tsc",
+    "serve": "npm run build && firebase emulators:start --only functions",
+    "deploy": "firebase deploy --only functions",
+    "logs": "firebase functions:log"
+  },
+  "dependencies": {
+    "firebase-functions": "^6.1.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0"
+  },
+  "engines": {
+    "node": "24"
+  }
+}
