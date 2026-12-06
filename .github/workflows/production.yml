@@ -1,0 +1,38 @@
+name: Production release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: production-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  promote:
+    name: Promote the staged release to latest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version gate
+        run: bash .github/scripts/resolve-version.sh
+
+      - name: Promote or create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if git rev-parse -q --verify "refs/tags/$RELEASE_TAG" >/dev/null; then
+            gh release edit "$RELEASE_TAG" --draft=false --prerelease=false --latest --title "$RELEASE_TAG"
+            echo "Promoted existing release $RELEASE_TAG to latest."
+          else
+            gh release create "$RELEASE_TAG" --draft --prerelease --generate-notes --title "$RELEASE_TAG" --target "$GITHUB_SHA"
+            echo "No staging tag for $RELEASE_TAG; created a draft release instead."
+          fi

@@ -1,0 +1,328 @@
+name: Staging release
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+concurrency:
+  group: staging-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    name: Verify version, format, lint and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v6.5.0
+        with:
+          cache-read-only: false
+
+      - name: Resolve version gate
+        run: bash .github/scripts/resolve-version.sh
+
+      - name: Reject an existing tag for an unbumped version
+        run: |
+          set -euo pipefail
+          if git rev-parse -q --verify "refs/tags/$RELEASE_TAG" >/dev/null; then
+            tag_commit=$(git rev-list -n 1 "$RELEASE_TAG")
+            if [ "$tag_commit" != "$GITHUB_SHA" ]; then
+              echo "::error::$RELEASE_TAG already points to $tag_commit, not $GITHUB_SHA. Bump appVersionName in app/build.gradle.kts."
+              exit 1
+            fi
+            echo "Re-running the release for $RELEASE_TAG on the same commit."
+          fi
+
+      - name: Write google-services.json for the Play build
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -n "${GOOGLE_SERVICES_JSON_B64:-}" ]; then
+            echo "$GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/src/play/google-services.json
+          else
+            echo "::warning::GOOGLE_SERVICES_JSON_B64 is not set; Play builds run without google-services.json."
+          fi
+
+      - name: Ktlint, Android Lint and unit tests
+        run: >-
+          ./gradlew
+          :app:ktlintCheck
+          :app:lintPlayDebug
+          :app:lintGithubDebug
+          :app:testPlayDebugUnitTest
+          :app:testGithubDebugUnitTest
+          -Proborazzi.test.verify=true
+
+      - name: Upload test artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: verify-reports
+          path: |
+            app/build/outputs/roborazzi
+            app/build/reports/roborazzi
+            app/build/reports/tests
+          if-no-files-found: ignore
+
+  device:
+    name: Instrumented tests (Gradle Managed Devices)
+    runs-on: ubuntu-latest
+    needs: verify
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v6.5.0
+        with:
+          cache-read-only: false
+
+      - name: Resolve version gate
+        run: bash .github/scripts/resolve-version.sh
+
+      - name: Write google-services.json for the Play build
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -n "${GOOGLE_SERVICES_JSON_B64:-}" ]; then
+            echo "$GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/src/play/google-services.json
+          else
+            echo "::warning::GOOGLE_SERVICES_JSON_B64 is not set; Play builds run without google-services.json."
+          fi
+
+      - name: Cache emulator system images and AVDs
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            /usr/local/lib/android/sdk/system-images
+            ~/.android/avd
+          key: android-gmd-${{ runner.os }}-api24-api36-v1
+          restore-keys: |
+            android-gmd-${{ runner.os }}-
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Instrumented tests on API 36
+        run: ./gradlew :app:pixel2Api36PlayDebugAndroidTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+
+      - name: Instrumented tests on API 24 (minSdk compatibility smoke)
+        run: ./gradlew :app:pixel2Api31PlayDebugAndroidTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+
+      - name: Upload instrumented test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: managed-device-reports
+          path: app/build/outputs/androidTest-results
+          if-no-files-found: ignore
+
+  github-apk:
+    name: Build signed GitHub APK (de-Googled, no telemetry)
+    runs-on: ubuntu-latest
+    needs: verify
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v6.5.0
+        with:
+          cache-read-only: false
+
+      - name: Resolve version gate
+        run: bash .github/scripts/resolve-version.sh
+
+      - name: Decode GitHub signing keystore
+        env:
+          GITHUB_KEYSTORE_BASE64: ${{ secrets.GITHUB_KEYSTORE_BASE64 }}
+        run: echo "$GITHUB_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/github.keystore"
+
+      # No .env is written here on purpose: the github flavor never reads the
+      # Better Stack secrets, and the build falls back to .env.example.
+      - name: Assemble githubRelease
+        env:
+          GITHUB_KEYSTORE_PATH: ${{ runner.temp }}/github.keystore
+          GITHUB_STORE_PASSWORD: ${{ secrets.GITHUB_STORE_PASSWORD }}
+          GITHUB_KEY_PASSWORD: ${{ secrets.GITHUB_KEY_PASSWORD }}
+        run: ./gradlew :app:assembleGithubRelease
+
+      - name: Verify the GitHub APK contains no Better Stack token or Firebase
+        env:
+          BETTER_STACK_TOKEN: ${{ secrets.BETTER_STACK_TOKEN }}
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/github/release/app-github-release.apk
+          scan_dir="$RUNNER_TEMP/github-apk-scan"
+          rm -rf "$scan_dir"
+          mkdir -p "$scan_dir"
+          unzip -q "$apk" 'classes*.dex' -d "$scan_dir"
+          if [ -n "${BETTER_STACK_TOKEN:-}" ] && grep -a -rqF -- "$BETTER_STACK_TOKEN" "$scan_dir"; then
+            echo "::error::Better Stack token leaked into the GitHub APK"
+            exit 1
+          fi
+          if grep -a -rq 'com/google/firebase' "$scan_dir"; then
+            echo "::error::Firebase classes leaked into the GitHub APK"
+            exit 1
+          fi
+          echo "GitHub APK is free of Better Stack tokens and Firebase classes."
+
+      - name: Upload GitHub APK
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: github-apk
+          path: app/build/outputs/apk/github/release/app-github-release.apk
+          if-no-files-found: error
+
+  play-bundle:
+    name: Build signed Play AAB (full features)
+    runs-on: ubuntu-latest
+    needs: verify
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v6.5.0
+        with:
+          cache-read-only: false
+
+      - name: Resolve version gate
+        run: bash .github/scripts/resolve-version.sh
+
+      - name: Decode Play upload keystore
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/play.keystore"
+
+      - name: Write google-services.json for the Play build
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GOOGLE_SERVICES_JSON_B64:-}" ]; then
+            echo "::error::GOOGLE_SERVICES_JSON_B64 repository secret is not set. Add the base64-encoded app/src/play/google-services.json."
+            exit 1
+          fi
+          echo "$GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/src/play/google-services.json
+
+      - name: Write .env for the Play build
+        env:
+          BETTER_STACK_HOST: ${{ secrets.BETTER_STACK_HOST }}
+          BETTER_STACK_TOKEN: ${{ secrets.BETTER_STACK_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf 'BETTER_STACK_HOST="%s"\nBETTER_STACK_TOKEN="%s"\n' "$BETTER_STACK_HOST" "$BETTER_STACK_TOKEN" > .env
+
+      - name: Bundle playRelease
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/play.keystore
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew :app:bundlePlayRelease
+
+      - name: Upload Play AAB
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: play-bundle
+          path: app/build/outputs/bundle/playRelease/app-play-release.aab
+          if-no-files-found: error
+
+      - name: Upload Play mapping
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: play-mapping
+          path: app/build/outputs/mapping/playRelease/mapping.txt
+          if-no-files-found: error
+
+  publish:
+    name: Publish Play internal build and GitHub draft prerelease
+    runs-on: ubuntu-latest
+    needs: [verify, device, github-apk, play-bundle]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version gate
+        run: bash .github/scripts/resolve-version.sh
+
+      - name: Download Play AAB
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: play-bundle
+          path: artifacts/play-bundle
+
+      - name: Download Play mapping
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: play-mapping
+          path: artifacts/play-mapping
+
+      - name: Download GitHub APK
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: github-apk
+          path: artifacts/github-apk
+
+      - name: Upload to Play internal track
+        uses: r0adkll/upload-google-play@v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.hypr.obsync
+          releaseFiles: artifacts/play-bundle/app-play-release.aab
+          track: internal
+          status: completed
+          mappingFile: artifacts/play-mapping/mapping.txt
+
+      - name: Create or update GitHub draft prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=artifacts/github-apk/app-github-release.apk
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" --draft --prerelease --title "$RELEASE_TAG"
+            gh release upload "$RELEASE_TAG" "$apk" --clobber
+          else
+            args=(--draft --prerelease --generate-notes --title "$RELEASE_TAG")
+            if ! git rev-parse -q --verify "refs/tags/$RELEASE_TAG" >/dev/null; then
+              args+=(--target "$GITHUB_SHA")
+            fi
+            gh release create "$RELEASE_TAG" "$apk" "${args[@]}"
+          fi
