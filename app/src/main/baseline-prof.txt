@@ -1,0 +1,27 @@
+# Obsync Baseline Profile (compiled automatically by AGP into assets/dexopt/baseline.prof)
+# Hot startup, Compose runtime, Navigation, and core screen paths.
+
+HSPLcom/hypr/obsync/ObsyncApplication;-><init>()V
+HSPLcom/hypr/obsync/ObsyncApplication;->onCreate()V
+HSPLcom/hypr/obsync/DefaultAppContainer;-><init>(Landroid/app/Application;)V
+HSPLcom/hypr/obsync/MainActivity;-><init>()V
+HSPLcom/hypr/obsync/MainActivity;->onCreate(Landroid/os/Bundle;)V
+HSPLcom/hypr/obsync/MainActivity;->onNewIntent(Landroid/content/Intent;)V
+
+Lcom/hypr/obsync/ui/ObsyncViewModel;
+Lcom/hypr/obsync/ui/ObsyncEngineViewModel;
+Lcom/hypr/obsync/ui/theme/ThemeKt;
+Lcom/hypr/obsync/ui/theme/ColorKt;
+Lcom/hypr/obsync/ui/theme/TypeKt;
+Lcom/hypr/obsync/ui/screens/ObsyncHeroScreenKt;
+Lcom/hypr/obsync/ui/screens/OnboardingScreenKt;
+Lcom/hypr/obsync/ui/screens/AboutScreenKt;
+Lcom/hypr/obsync/ui/navigation/ObsyncRoute;
+Lcom/hypr/obsync/data/prefs/DataStoreObsyncPreferences;
+Lcom/hypr/obsync/data/prefs/CryptoHelper;
+Lcom/hypr/obsync/data/local/ObsyncDatabase;
+Lcom/hypr/obsync/data/local/ObsyncDatabaseMigrations;
+Lcom/hypr/obsync/data/ObsyncNetworkDefaults;
+Lcom/hypr/obsync/git/GitBinaryManager;
+Lcom/hypr/obsync/telemetry/CrashReporter;
+Lcom/hypr/obsync/security/PlayIntegrityHelper;
