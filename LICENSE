@@ -1,0 +1,20 @@
+Obsync - GitHub vault sync for Obsidian on Android
+SPDX-License-Identifier: GPL-2.0-only
+
+This project is licensed under the GNU General Public License, version 2
+(GPL-2.0-only).
+
+For the full, authoritative license text, see:
+  https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
+  https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+
+Before publishing a release, replace this notice with the official verbatim
+GPL-2.0 text from the GNU Project if you want a self-contained LICENSE file in
+the repository.
+
+Corresponding Source & Third-Party Notices:
+This application distributes unmodified native binaries of Git (GPL-2.0-only)
+and supporting open-source libraries (curl, OpenSSL, zlib, expat, libiconv,
+libcharset, pcre2, libssh2, nghttp2, nghttp3, ngtcp2). See the in-app
+"About & Licenses" screen and the project repository for attribution details
+and source links.
