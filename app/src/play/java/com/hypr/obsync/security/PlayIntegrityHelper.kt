@@ -5,6 +5,7 @@ import android.util.Base64
 import com.google.android.play.core.integrity.IntegrityManagerFactory
 import com.google.android.play.core.integrity.IntegrityTokenRequest
 import com.hypr.obsync.BuildConfig
+import com.hypr.obsync.config.DistributionConfig
 import okhttp3.Interceptor
 import okhttp3.Response
 import java.security.MessageDigest
@@ -15,9 +16,10 @@ import java.util.concurrent.atomic.AtomicReference
 /**
  * Fetches a Google Play Integrity token for calls to the Obsync backend proxy.
  *
- * Returns null gracefully when [BuildConfig.PLAY_CLOUD_PROJECT_NUMBER] is not
- * configured or when Google Play Services is unavailable (e.g. local debug builds
- * or emulators). The backend controls strict enforcement via the server-side
+ * Returns null gracefully when [DistributionConfig.isGitHubDist] is true,
+ * when [BuildConfig.PLAY_CLOUD_PROJECT_NUMBER] is not configured, or when
+ * Google Play Services is unavailable (e.g. local debug builds or emulators).
+ * The backend controls strict enforcement via the server-side
  * `ENFORCE_PLAY_INTEGRITY` secret.
  */
 object PlayIntegrityHelper {
@@ -25,12 +27,14 @@ object PlayIntegrityHelper {
     private const val TOKEN_TIMEOUT_SECONDS = 4L
 
     private fun parseCloudProjectNumber(): Long? {
+        if (DistributionConfig.isGitHubDist) return null
         val raw = BuildConfig.PLAY_CLOUD_PROJECT_NUMBER.trim()
         if (raw.isEmpty() || raw.contains("DEFAULT_VALUE", ignoreCase = true)) return null
         return raw.toLongOrNull()?.takeIf { it > 0L }
     }
 
     fun requestTokenBlocking(context: Context, binding: String): String? {
+        if (DistributionConfig.isGitHubDist) return null
         val projectNumber = parseCloudProjectNumber() ?: return null
         return runCatching {
             val nonce = computeNonce(binding)
