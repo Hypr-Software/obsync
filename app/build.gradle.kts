@@ -102,7 +102,22 @@ android {
   sourceSets {
     getByName("androidTest").assets.srcDir("$projectDir/schemas")
   }
-  testOptions { unitTests { isIncludeAndroidResources = true } }
+  testOptions {
+    unitTests {
+      isIncludeAndroidResources = true
+      all {
+        val record = providers.gradleProperty("roborazzi.test.record").getOrElse("false")
+        val verify = providers.gradleProperty("roborazzi.test.verify").getOrElse("false")
+        it.systemProperty("roborazzi.test.record", record)
+        it.systemProperty("roborazzi.test.verify", verify)
+        it.systemProperty("roborazzi.output.dir", layout.buildDirectory.dir("outputs/roborazzi").get().asFile.absolutePath)
+        it.systemProperty(
+          "roborazzi.compare.output.dir",
+          layout.buildDirectory.dir("outputs/roborazzi/compare").get().asFile.absolutePath,
+        )
+      }
+    }
+  }
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true
@@ -169,6 +184,8 @@ dependencies {
   implementation(libs.okhttp)
   implementation(libs.retrofit)
   testImplementation(libs.androidx.compose.ui.test.junit4)
+  testImplementation(libs.roborazzi)
+  testImplementation(libs.roborazzi.compose)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)
   testImplementation(libs.androidx.work.testing)
