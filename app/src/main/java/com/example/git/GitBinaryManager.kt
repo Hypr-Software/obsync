@@ -81,9 +81,9 @@ class GitBinaryManager(private val context: Context) {
 
             val process = pb.start()
             val output = process.inputStream.bufferedReader().readText().trim()
-            val finished = process.waitFor(10, TimeUnit.SECONDS)
+            val finished = process.waitForCompat(10, TimeUnit.SECONDS)
             if (!finished) {
-                process.destroyForcibly()
+                process.destroyForciblyCompat()
                 return@runCatching GitBinaryDiagnostic(
                     isAvailable = false,
                     binaryPath = gitPath,

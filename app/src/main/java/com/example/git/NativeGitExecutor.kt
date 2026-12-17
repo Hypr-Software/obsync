@@ -157,9 +157,9 @@ class NativeGitExecutor(
             outThread.start()
             errThread.start()
 
-            val completed = process.waitFor(timeoutSeconds, TimeUnit.SECONDS)
+            val completed = process.waitForCompat(timeoutSeconds, TimeUnit.SECONDS)
             if (!completed) {
-                process.destroyForcibly()
+                process.destroyForciblyCompat()
                 outThread.join(1000)
                 errThread.join(1000)
                 telemetryClient?.recordError(

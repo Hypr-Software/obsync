@@ -11,6 +11,7 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.example.data.prefs.ObsyncPreferences
 import kotlinx.coroutines.CoroutineScope
@@ -231,6 +232,7 @@ class TapticSoundEngine(
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun vibrateEffect(vib: Vibrator, effect: VibrationEffect) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val attrs = VibrationAttributes.Builder()
@@ -334,6 +336,7 @@ class TapticSoundEngine(
         return comp.compose()
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun buildWaveformEffect(
         cue: FeedbackCue,
         hasAmplitudeControl: Boolean,
