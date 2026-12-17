@@ -133,7 +133,7 @@ class GitHubRepository(
         val resolvedAvatar = user.avatarUrl?.takeIf { it.isNotBlank() }
             ?: fallbackAvatar.orEmpty()
 
-        preferences.saveGitHubAuth(
+        val saved = preferences.saveGitHubAuth(
             token = token,
             method = method,
             firebaseUid = firebaseUid,
@@ -142,6 +142,11 @@ class GitHubRepository(
             email = resolvedEmail,
             avatarUrl = resolvedAvatar,
         )
+        if (!saved) {
+            throw IllegalStateException(
+                "GitHub token could not be securely stored (device Keystore unavailable).",
+            )
+        }
         user
     }.onFailure { err ->
         telemetryClient?.recordError(

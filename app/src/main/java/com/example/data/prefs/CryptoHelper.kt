@@ -41,25 +41,25 @@ object CryptoHelper {
         }.getOrNull()
     }
 
-    fun encrypt(plainText: String): String {
-        if (plainText.isEmpty()) return ""
-        val key = getOrCreateKey()
-        if (key != null) {
-            return runCatching {
-                val cipher = Cipher.getInstance(TRANSFORMATION)
-                cipher.init(Cipher.ENCRYPT_MODE, key)
-                val iv = cipher.iv
-                val encrypted = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
-                val buffer = ByteBuffer.allocate(4 + iv.size + encrypted.size)
-                buffer.putInt(iv.size)
-                buffer.put(iv)
-                buffer.put(encrypted)
-                PREFIX_KEYSTORE + Base64.encodeToString(buffer.array(), Base64.NO_WRAP)
-            }.getOrElse {
-                PREFIX_FALLBACK + Base64.encodeToString(plainText.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
-            }
-        }
-        return PREFIX_FALLBACK + Base64.encodeToString(plainText.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+    /**
+     * Encrypts [plainText] with the Keystore-backed AES-256-GCM key. Returns null when the key
+     * cannot be obtained or encryption fails, so callers fail closed instead of silently
+     * downgrading to plaintext. An empty input is treated as "nothing to store" and returns null.
+     */
+    fun encrypt(plainText: String): String? {
+        if (plainText.isEmpty()) return null
+        val key = getOrCreateKey() ?: return null
+        return runCatching {
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.ENCRYPT_MODE, key)
+            val iv = cipher.iv
+            val encrypted = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
+            val buffer = ByteBuffer.allocate(4 + iv.size + encrypted.size)
+            buffer.putInt(iv.size)
+            buffer.put(iv)
+            buffer.put(encrypted)
+            PREFIX_KEYSTORE + Base64.encodeToString(buffer.array(), Base64.NO_WRAP)
+        }.getOrNull()
     }
 
     fun decrypt(stored: String): String {

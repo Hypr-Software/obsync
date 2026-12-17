@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.telemetry.PrivacyScrubber
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -137,9 +138,11 @@ class ObsyncPreferences(private val context: Context) {
         displayName: String,
         email: String,
         avatarUrl: String,
-    ) {
+    ): Boolean {
+        val encrypted = CryptoHelper.encrypt(token) ?: return false
+        PrivacyScrubber.registerSecret(token)
         context.obsyncDataStore.edit { prefs ->
-            prefs[Keys.ENCRYPTED_TOKEN] = CryptoHelper.encrypt(token)
+            prefs[Keys.ENCRYPTED_TOKEN] = encrypted
             prefs[Keys.AUTH_METHOD] = method.name
             prefs[Keys.FIREBASE_UID] = firebaseUid
             prefs[Keys.GITHUB_USERNAME] = username
@@ -148,6 +151,7 @@ class ObsyncPreferences(private val context: Context) {
             prefs[Keys.GITHUB_AVATAR_URL] = avatarUrl
             prefs[Keys.AUTH_EXPIRED] = false
         }
+        return true
     }
 
     suspend fun saveGitHubInstallationMetadata(appSlug: String, manageUrl: String) {
@@ -164,6 +168,7 @@ class ObsyncPreferences(private val context: Context) {
     }
 
     suspend fun clearGitHubAuth() {
+        PrivacyScrubber.clearSecrets()
         context.obsyncDataStore.edit { prefs ->
             prefs.remove(Keys.ENCRYPTED_TOKEN)
             prefs[Keys.AUTH_METHOD] = AuthMethod.NONE.name

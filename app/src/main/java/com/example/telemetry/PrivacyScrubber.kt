@@ -15,11 +15,30 @@ object PrivacyScrubber {
         """\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b""",
     )
     private val EXTERNAL_STORAGE_PATH_REGEX = Regex(
-        """(?:/storage/emulated/\d+|/sdcard|/mnt/sdcard)[^\s"']*""",
+        """(?:/storage/emulated/\d+|/storage/[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}|/sdcard|/mnt/sdcard)[^\s"']*""",
     )
     private val APP_INTERNAL_PATH_REGEX = Regex(
         """/data/(?:user/\d+|data)/[A-Za-z0-9_.]+/files[^\s"']*""",
     )
+
+    /**
+     * Secrets registered at runtime (e.g. the decrypted GitHub token in flight) are redacted
+     * from every scrub even when a call site forgets to pass them as [extraSecrets]. Cleared on
+     * sign-out.
+     */
+    @Volatile
+    private var registeredSecrets: List<String> = emptyList()
+
+    fun registerSecret(secret: String) {
+        val trimmed = secret.trim()
+        if (trimmed.length >= 6) {
+            registeredSecrets = (registeredSecrets + trimmed).distinct()
+        }
+    }
+
+    fun clearSecrets() {
+        registeredSecrets = emptyList()
+    }
 
     fun scrub(
         input: String,
@@ -28,7 +47,7 @@ object PrivacyScrubber {
     ): String {
         if (input.isBlank()) return ""
         var clean = input
-        for (secret in extraSecrets) {
+        for (secret in (extraSecrets + registeredSecrets)) {
             if (secret.length >= 6) {
                 clean = clean.replace(secret, "[REDACTED_SECRET]")
             }
