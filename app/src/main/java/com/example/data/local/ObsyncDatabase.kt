@@ -45,20 +45,18 @@ abstract class ObsyncDatabase : RoomDatabase() {
 
     companion object {
         @Volatile
-        private var INSTANCE: ObsyncDatabase? = null
+        private var instance: ObsyncDatabase? = null
 
-        fun getInstance(context: Context): ObsyncDatabase {
-            return INSTANCE ?: synchronized(this) {
-                INSTANCE ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    ObsyncDatabase::class.java,
-                    "obsync.db",
-                )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
-                    .fallbackToDestructiveMigration(dropAllTables = false)
-                    .build()
-                    .also { INSTANCE = it }
-            }
+        fun getInstance(context: Context): ObsyncDatabase = instance ?: synchronized(this) {
+            instance ?: Room.databaseBuilder(
+                context.applicationContext,
+                ObsyncDatabase::class.java,
+                "obsync.db",
+            )
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .fallbackToDestructiveMigration(dropAllTables = false)
+                .build()
+                .also { instance = it }
         }
     }
 }

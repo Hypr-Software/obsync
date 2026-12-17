@@ -414,16 +414,19 @@ class ObsyncViewModel(application: Application) : AndroidViewModel(application) 
                 "all_files_access",
                 "All Files Access was not enabled. Find Obsync in system settings and allow access to manage files.",
             )
+
             "accessibility" -> Triple(
                 !a11yOk,
                 "accessibility_service",
                 "Obsidian Focus Detection is still turned off. Enable Obsync under Accessibility Services to use Auto-Sync.",
             )
+
             "battery" -> Triple(
                 !batteryOk,
                 "battery_optimization",
                 "Battery optimization is still restricting Obsync. Set Obsync to Unrestricted so syncs complete cleanly.",
             )
+
             else -> Triple(false, "", "")
         }
         if (stillDenied) {
@@ -625,9 +628,11 @@ class ObsyncViewModel(application: Application) : AndroidViewModel(application) 
                         level = "warn",
                     )
                 }
+
                 is RemoteCommitCheckResult.NotModified, is RemoteCommitCheckResult.NewCommit -> {
                     container.syncOrchestrator.clearAuthExpired()
                 }
+
                 is RemoteCommitCheckResult.Error -> Unit
             }
         }
@@ -727,6 +732,7 @@ class ObsyncViewModel(application: Application) : AndroidViewModel(application) 
                         )
                         tapticEngine.play(FeedbackCue.SEAL)
                     }
+
                     is RepoValidationResult.Unauthorized -> {
                         container.syncOrchestrator.markAuthExpired()
                         container.telemetryClient.recordError(
@@ -741,6 +747,7 @@ class ObsyncViewModel(application: Application) : AndroidViewModel(application) 
                         )
                         tapticEngine.play(FeedbackCue.NUDGE)
                     }
+
                     is RepoValidationResult.Invalid -> {
                         container.telemetryClient.recordError(
                             eventType = "repo_validation_failed",
@@ -1003,113 +1010,113 @@ class ObsyncViewModel(application: Application) : AndroidViewModel(application) 
                     container.syncOrchestrator.setExternalPhase(null)
                 }
 
-            container.dao.insertSyncLog(
-                SyncLogEntity(
-                    vaultName = repo.fullName,
-                    trigger = SyncTrigger.CLONE.name,
-                    outcome = result.outcome.name,
-                    summary = result.summary,
-                    rawOutput = result.rawOutput,
-                    durationMs = result.durationMs,
-                ),
-            )
-
-            if (result.outcome == SyncOutcome.CLONED) {
-                val wasOnboarding = isOnboardingActiveFlow.value
-                container.dao.upsertVault(
-                    VaultEntity(
-                        id = 1,
-                        repoFullName = repo.fullName,
-                        repoOwner = repo.owner.login,
-                        repoName = repo.name,
-                        cloneUrl = repo.cloneUrl,
-                        defaultBranch = repo.defaultBranch.ifBlank { "main" },
-                        localPath = targetPath,
-                        treeUri = draft.selectedTreeUri,
-                        autoSyncEnabled = true,
-                        lastSyncStatus = VaultSyncStatus.SYNCED.name,
-                        lastSyncMessage = result.summary,
-                        lastSyncTimestamp = System.currentTimeMillis(),
-                        lastCommitSha = result.commitSha,
-                        lastCommitTimestamp = result.commitTimestampMs,
-                        pendingChangesCount = result.pendingChangesCount,
+                container.dao.insertSyncLog(
+                    SyncLogEntity(
+                        vaultName = repo.fullName,
+                        trigger = SyncTrigger.CLONE.name,
+                        outcome = result.outcome.name,
+                        summary = result.summary,
+                        rawOutput = result.rawOutput,
+                        durationMs = result.durationMs,
                     ),
                 )
-                container.preferences.updateRemoteCheck(etag = null, timestamp = System.currentTimeMillis())
-                container.syncOrchestrator.clearAuthExpired()
-                if (wasOnboarding) {
-                    tapticEngine.play(FeedbackCue.SEAL)
-                    cloneDraftFlow.value = cloneDraftFlow.value.copy(
-                        isCloning = false,
-                        cloneSucceeded = true,
-                        cloneProgressText = "Cloned",
-                        cloneProgressFraction = 1f,
-                        errorMessage = "",
-                    )
-                    _cloneOutcomeEvents.tryEmit(true)
-                    kotlinx.coroutines.delay(950L)
 
-                    cloneDraftFlow.value = CloneDraftState(isSheetVisible = false)
-                    repoValidationFlow.value = RepoValidationState.Idle
-                    container.preferences.setOnboardingCompleted(true)
-                    val storageOk = StoragePathResolver.hasAllFilesAccess(app)
-                    val a11yOk = ObsyncAccessibilityService.isEnabled(app)
-                    val powerManager = app.getSystemService(Context.POWER_SERVICE) as? PowerManager
-                    val batteryOk = powerManager?.isIgnoringBatteryOptimizations(app.packageName) == true
-                    if (storageOk && a11yOk && batteryOk) {
-                        container.preferences.setMasterEnabled(true)
-                        SyncScheduler.updateAllSchedules(app, container.preferences.currentSettings())
-                    }
-                    isOnboardingActiveFlow.value = false
-                    container.telemetryClient.recordEvent(
-                        eventType = "onboarding_step",
-                        message = "Onboarding completed",
-                        context = mapOf(
-                            "step" to "completed",
-                            "all_permissions_granted" to (storageOk && a11yOk && batteryOk),
+                if (result.outcome == SyncOutcome.CLONED) {
+                    val wasOnboarding = isOnboardingActiveFlow.value
+                    container.dao.upsertVault(
+                        VaultEntity(
+                            id = 1,
+                            repoFullName = repo.fullName,
+                            repoOwner = repo.owner.login,
+                            repoName = repo.name,
+                            cloneUrl = repo.cloneUrl,
+                            defaultBranch = repo.defaultBranch.ifBlank { "main" },
+                            localPath = targetPath,
+                            treeUri = draft.selectedTreeUri,
+                            autoSyncEnabled = true,
+                            lastSyncStatus = VaultSyncStatus.SYNCED.name,
+                            lastSyncMessage = result.summary,
+                            lastSyncTimestamp = System.currentTimeMillis(),
+                            lastCommitSha = result.commitSha,
+                            lastCommitTimestamp = result.commitTimestampMs,
+                            pendingChangesCount = result.pendingChangesCount,
                         ),
                     )
+                    container.preferences.updateRemoteCheck(etag = null, timestamp = System.currentTimeMillis())
+                    container.syncOrchestrator.clearAuthExpired()
+                    if (wasOnboarding) {
+                        tapticEngine.play(FeedbackCue.SEAL)
+                        cloneDraftFlow.value = cloneDraftFlow.value.copy(
+                            isCloning = false,
+                            cloneSucceeded = true,
+                            cloneProgressText = "Cloned",
+                            cloneProgressFraction = 1f,
+                            errorMessage = "",
+                        )
+                        _cloneOutcomeEvents.tryEmit(true)
+                        kotlinx.coroutines.delay(950L)
+
+                        cloneDraftFlow.value = CloneDraftState(isSheetVisible = false)
+                        repoValidationFlow.value = RepoValidationState.Idle
+                        container.preferences.setOnboardingCompleted(true)
+                        val storageOk = StoragePathResolver.hasAllFilesAccess(app)
+                        val a11yOk = ObsyncAccessibilityService.isEnabled(app)
+                        val powerManager = app.getSystemService(Context.POWER_SERVICE) as? PowerManager
+                        val batteryOk = powerManager?.isIgnoringBatteryOptimizations(app.packageName) == true
+                        if (storageOk && a11yOk && batteryOk) {
+                            container.preferences.setMasterEnabled(true)
+                            SyncScheduler.updateAllSchedules(app, container.preferences.currentSettings())
+                        }
+                        isOnboardingActiveFlow.value = false
+                        container.telemetryClient.recordEvent(
+                            eventType = "onboarding_step",
+                            message = "Onboarding completed",
+                            context = mapOf(
+                                "step" to "completed",
+                                "all_permissions_granted" to (storageOk && a11yOk && batteryOk),
+                            ),
+                        )
+                    } else {
+                        cloneDraftFlow.value = CloneDraftState(isSheetVisible = false)
+                        repoValidationFlow.value = RepoValidationState.Idle
+                        _cloneOutcomeEvents.tryEmit(true)
+                        tapticEngine.play(FeedbackCue.SEAL)
+                    }
+                    container.telemetryClient.recordEvent(
+                        eventType = "clone_completed",
+                        message = result.summary,
+                        context = mapOf(
+                            "duration_ms" to result.durationMs,
+                            "is_onboarding" to wasOnboarding,
+                        ),
+                    )
+                    refreshSystemChecks()
                 } else {
-                    cloneDraftFlow.value = CloneDraftState(isSheetVisible = false)
-                    repoValidationFlow.value = RepoValidationState.Idle
-                    _cloneOutcomeEvents.tryEmit(true)
-                    tapticEngine.play(FeedbackCue.SEAL)
+                    if (SyncOrchestrator.isGitAuthFailureOutput(result.rawOutput) ||
+                        SyncOrchestrator.isGitAuthFailureOutput(result.summary)
+                    ) {
+                        container.syncOrchestrator.markAuthExpired()
+                    }
+                    container.telemetryClient.recordError(
+                        eventType = "clone_failed",
+                        message = result.summary,
+                        context = mapOf(
+                            "duration_ms" to result.durationMs,
+                            "is_onboarding" to isOnboardingActiveFlow.value,
+                            "raw_output_tail" to result.rawOutput.takeLast(600),
+                        ),
+                        explicitSecrets = listOfNotNull(settings.accessToken.takeIf { it.isNotBlank() }),
+                    )
+                    cloneDraftFlow.value = cloneDraftFlow.value.copy(
+                        isCloning = false,
+                        cloneSucceeded = false,
+                        cloneProgressText = "",
+                        cloneProgressFraction = null,
+                        errorMessage = result.summary,
+                    )
+                    _cloneOutcomeEvents.tryEmit(false)
+                    tapticEngine.play(FeedbackCue.NUDGE)
                 }
-                container.telemetryClient.recordEvent(
-                    eventType = "clone_completed",
-                    message = result.summary,
-                    context = mapOf(
-                        "duration_ms" to result.durationMs,
-                        "is_onboarding" to wasOnboarding,
-                    ),
-                )
-                refreshSystemChecks()
-            } else {
-                if (SyncOrchestrator.isGitAuthFailureOutput(result.rawOutput) ||
-                    SyncOrchestrator.isGitAuthFailureOutput(result.summary)
-                ) {
-                    container.syncOrchestrator.markAuthExpired()
-                }
-                container.telemetryClient.recordError(
-                    eventType = "clone_failed",
-                    message = result.summary,
-                    context = mapOf(
-                        "duration_ms" to result.durationMs,
-                        "is_onboarding" to isOnboardingActiveFlow.value,
-                        "raw_output_tail" to result.rawOutput.takeLast(600),
-                    ),
-                    explicitSecrets = listOfNotNull(settings.accessToken.takeIf { it.isNotBlank() }),
-                )
-                cloneDraftFlow.value = cloneDraftFlow.value.copy(
-                    isCloning = false,
-                    cloneSucceeded = false,
-                    cloneProgressText = "",
-                    cloneProgressFraction = null,
-                    errorMessage = result.summary,
-                )
-                _cloneOutcomeEvents.tryEmit(false)
-                tapticEngine.play(FeedbackCue.NUDGE)
-            }
             } catch (ce: CancellationException) {
                 cloneDraftFlow.value = cloneDraftFlow.value.copy(
                     isCloning = false,
@@ -1640,6 +1647,7 @@ class ObsyncViewModel(application: Application) : AndroidViewModel(application) 
                     },
                 )
             }
+
             is GitHubAuthOutcome.AccountCollision -> {
                 tapticEngine.play(FeedbackCue.NUDGE)
                 container.telemetryClient.recordEvent(
@@ -1658,6 +1666,7 @@ class ObsyncViewModel(application: Application) : AndroidViewModel(application) 
                     hasSignedInFirebaseUser = outcome.hasSignedInFirebaseUser,
                 )
             }
+
             is GitHubAuthOutcome.Cancelled -> {
                 tapticEngine.play(FeedbackCue.UNDO)
                 container.telemetryClient.recordEvent(
@@ -1674,6 +1683,7 @@ class ObsyncViewModel(application: Application) : AndroidViewModel(application) 
                     noticeMessage = "GitHub sign-in was cancelled. Tap below to try again.",
                 )
             }
+
             is GitHubAuthOutcome.Unavailable -> {
                 reportGitHubAuthUnavailable(
                     reasonCode = outcome.reasonCode,
@@ -1681,6 +1691,7 @@ class ObsyncViewModel(application: Application) : AndroidViewModel(application) 
                     message = outcome.message,
                 )
             }
+
             is GitHubAuthOutcome.Error -> {
                 tapticEngine.play(FeedbackCue.NUDGE)
                 container.telemetryClient.recordError(
@@ -1864,6 +1875,7 @@ class ObsyncViewModel(application: Application) : AndroidViewModel(application) 
                             }
                         }
                     }
+
                     is AuthorizedReposResult.NeedsGitHubAppInstallation -> {
                         container.syncOrchestrator.clearAuthExpired()
                         reposFlow.value = emptyList()
@@ -1879,6 +1891,7 @@ class ObsyncViewModel(application: Application) : AndroidViewModel(application) 
                             _openRepoPickerEvents.tryEmit(uiState.value.githubRepoSelectionUrl)
                         }
                     }
+
                     is AuthorizedReposResult.PatAuthorized -> {
                         container.syncOrchestrator.clearAuthExpired()
                         installationStateFlow.value = GitHubInstallationUiState()
@@ -1899,6 +1912,7 @@ class ObsyncViewModel(application: Application) : AndroidViewModel(application) 
                             validateSelectedRepo(singleRepo)
                         }
                     }
+
                     is AuthorizedReposResult.OAuthAppMisconfigured -> {
                         tapticEngine.play(FeedbackCue.NUDGE)
                         container.telemetryClient.recordError(
@@ -1914,6 +1928,7 @@ class ObsyncViewModel(application: Application) : AndroidViewModel(application) 
                         )
                         repoErrorFlow.value = res.message
                     }
+
                     is AuthorizedReposResult.Unauthorized -> {
                         tapticEngine.play(FeedbackCue.NUDGE)
                         container.telemetryClient.recordError(
@@ -1924,6 +1939,7 @@ class ObsyncViewModel(application: Application) : AndroidViewModel(application) 
                         )
                         container.syncOrchestrator.markAuthExpired()
                     }
+
                     is AuthorizedReposResult.Error -> {
                         tapticEngine.play(FeedbackCue.NUDGE)
                         container.telemetryClient.recordError(
@@ -2004,12 +2020,9 @@ class ObsyncViewModel(application: Application) : AndroidViewModel(application) 
     )
 
     companion object {
-        fun factory(application: Application): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
-                    return ObsyncViewModel(application) as T
-                }
-            }
+        fun factory(application: Application): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T = ObsyncViewModel(application) as T
+        }
     }
 }

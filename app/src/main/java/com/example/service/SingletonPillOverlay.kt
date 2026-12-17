@@ -177,9 +177,11 @@ object SingletonPillOverlay {
         if (isAddedToWindow &&
             !isAnimatingOut &&
             currentTone == PillToastTone.SYNCING &&
-            (event.tone == PillToastTone.SUCCESS ||
-                event.tone == PillToastTone.WARNING ||
-                event.tone == PillToastTone.ERROR)
+            (
+                event.tone == PillToastTone.SUCCESS ||
+                    event.tone == PillToastTone.WARNING ||
+                    event.tone == PillToastTone.ERROR
+                )
         ) {
             val elapsed = SystemClock.uptimeMillis() - syncingShownAtMs
             val remaining = MIN_SYNCING_DWELL_MS - elapsed
@@ -459,33 +461,31 @@ object SingletonPillOverlay {
         }
     }
 
-    private fun createStatusImageView(context: Context, iconSize: Int): ImageView =
-        ImageView(context).apply {
-            layoutParams = FrameLayout.LayoutParams(iconSize, iconSize, Gravity.CENTER)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            visibility = View.INVISIBLE
-            alpha = 0f
-            scaleX = 0.6f
-            scaleY = 0.6f
-        }
+    private fun createStatusImageView(context: Context, iconSize: Int): ImageView = ImageView(context).apply {
+        layoutParams = FrameLayout.LayoutParams(iconSize, iconSize, Gravity.CENTER)
+        scaleType = ImageView.ScaleType.FIT_CENTER
+        visibility = View.INVISIBLE
+        alpha = 0f
+        scaleX = 0.6f
+        scaleY = 0.6f
+    }
 
-    private fun createLabelTextView(context: Context): TextView =
-        TextView(context).apply {
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.CENTER_VERTICAL or Gravity.START,
-            )
-            setTextColor(COLOR_INK)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, LABEL_TEXT_SIZE_SP)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            letterSpacing = -0.01f
-            includeFontPadding = false
-            maxLines = 2
-            ellipsize = TextUtils.TruncateAt.END
-            visibility = View.INVISIBLE
-            alpha = 0f
-        }
+    private fun createLabelTextView(context: Context): TextView = TextView(context).apply {
+        layoutParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.CENTER_VERTICAL or Gravity.START,
+        )
+        setTextColor(COLOR_INK)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, LABEL_TEXT_SIZE_SP)
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        letterSpacing = -0.01f
+        includeFontPadding = false
+        maxLines = 2
+        ellipsize = TextUtils.TruncateAt.END
+        visibility = View.INVISIBLE
+        alpha = 0f
+    }
 
     private fun bindInitialStateLocked(
         context: Context,
@@ -955,12 +955,11 @@ object SingletonPillOverlay {
         deferredEvent = null
     }
 
-    private fun getDisplayWidthPx(context: Context, wm: WindowManager): Int =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            wm.currentWindowMetrics.bounds.width()
-        } else {
-            context.resources.displayMetrics.widthPixels
-        }
+    private fun getDisplayWidthPx(context: Context, wm: WindowManager): Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        wm.currentWindowMetrics.bounds.width()
+    } else {
+        context.resources.displayMetrics.widthPixels
+    }
 
     private fun computeTopOffsetPx(context: Context, wm: WindowManager, density: Float): Int {
         val safeTop = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -998,8 +997,11 @@ object SingletonPillOverlay {
 
     private fun paletteForTone(tone: PillToastTone): TonePalette = when (tone) {
         PillToastTone.SUCCESS -> TonePalette(COLOR_BG_SUCCESS, COLOR_STROKE_SUCCESS)
+
         PillToastTone.WARNING -> TonePalette(COLOR_BG_WARNING, COLOR_STROKE_WARNING)
+
         PillToastTone.ERROR -> TonePalette(COLOR_BG_ERROR, COLOR_STROKE_ERROR)
+
         PillToastTone.SYNCING, PillToastTone.OFFLINE, PillToastTone.NEUTRAL ->
             TonePalette(COLOR_BG_DEFAULT, COLOR_STROKE_DEFAULT)
     }

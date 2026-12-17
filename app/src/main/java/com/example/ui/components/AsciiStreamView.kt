@@ -3,7 +3,6 @@ package com.example.ui.components
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color as AndroidColor
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.SurfaceTexture
@@ -45,6 +44,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
+import android.graphics.Color as AndroidColor
 
 @Composable
 fun AsciiStreamHeroBackground(
@@ -91,7 +91,9 @@ fun AsciiStreamHeroBackground(
  * Avoids SurfaceView/SurfaceSyncGroup timeouts and keeps software/emulator GPUs responsive
  * so Compose UI gestures and window transitions never starve.
  */
-private class AsciiStreamTextureView(context: Context) : TextureView(context), TextureView.SurfaceTextureListener {
+private class AsciiStreamTextureView(context: Context) :
+    TextureView(context),
+    TextureView.SurfaceTextureListener {
 
     private val renderer = AsciiStreamRenderer(context)
     private val eventQueue = ConcurrentLinkedQueue<Runnable>()
@@ -177,6 +179,7 @@ private class AsciiStreamTextureView(context: Context) : TextureView(context), T
                     renderer.brushAt(x, y)
                 }
             }
+
             MotionEvent.ACTION_MOVE -> {
                 val x = event.x
                 val y = event.y
@@ -184,6 +187,7 @@ private class AsciiStreamTextureView(context: Context) : TextureView(context), T
                     renderer.brushAt(x, y)
                 }
             }
+
             MotionEvent.ACTION_UP -> {
                 val dist = hypot(event.x - downX, event.y - downY)
                 val elapsed = System.currentTimeMillis() - downTime
@@ -194,6 +198,7 @@ private class AsciiStreamTextureView(context: Context) : TextureView(context), T
                     }
                 }
             }
+
             MotionEvent.ACTION_CANCEL -> {
                 queueEvent { renderer.resetTrail() }
             }
@@ -383,7 +388,8 @@ private class AsciiStreamTextureView(context: Context) : TextureView(context), T
             val config = configs[0]!!
 
             val contextAttribs = intArrayOf(
-                EGL14.EGL_CONTEXT_CLIENT_VERSION, 3,
+                EGL14.EGL_CONTEXT_CLIENT_VERSION,
+                3,
                 EGL14.EGL_NONE,
             )
             eglContext = EGL14.eglCreateContext(eglDisplay, config, EGL14.EGL_NO_CONTEXT, contextAttribs, 0)
@@ -1156,10 +1162,14 @@ private class AsciiStreamRenderer(private val context: Context) {
 
     private fun setupQuad() {
         val vertices = floatArrayOf(
-            -1f, -1f,
-            1f, -1f,
-            -1f, 1f,
-            1f, 1f,
+            -1f,
+            -1f,
+            1f,
+            -1f,
+            -1f,
+            1f,
+            1f,
+            1f,
         )
         val buffer: FloatBuffer = ByteBuffer
             .allocateDirect(vertices.size * 4)

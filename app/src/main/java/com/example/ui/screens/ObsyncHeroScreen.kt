@@ -385,6 +385,7 @@ fun ObsyncHeroScreen(
                         },
                     )
                 }
+
                 HeroSubPage.GITIGNORE -> {
                     GitignorePage(
                         activePatterns = uiState.maintenance.gitignorePatterns,
@@ -396,6 +397,7 @@ fun ObsyncHeroScreen(
                         },
                     )
                 }
+
                 HeroSubPage.SYNC_HISTORY -> {
                     SyncHistoryPage(
                         logs = uiState.syncLogs,

@@ -162,12 +162,14 @@ fun SlideCommitButton(
                     }
                 }
             }
+
             isPending -> {
                 phase = SlideCommitPhase.PENDING
                 val travel = travelPxState.coerceAtLeast(1f)
                 xAnim.snapTo(travel)
                 anchorAnim.snapTo(0f)
             }
+
             !isPending && !isDone && phase == SlideCommitPhase.PENDING -> {
                 // Pending finished without isDone -> wait for outcome event or return cleanly if none arrives.
             }
@@ -459,6 +461,7 @@ fun SlideCommitButton(
                                 }
                             }
                         }
+
                         SlideCommitPhase.PENDING -> {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
@@ -471,6 +474,7 @@ fun SlideCommitButton(
                                 )
                             }
                         }
+
                         SlideCommitPhase.DONE -> {
                             Row(
                                 modifier = Modifier
@@ -497,6 +501,7 @@ fun SlideCommitButton(
                                 )
                             }
                         }
+
                         SlideCommitPhase.ERROR -> {
                             Box(
                                 modifier = Modifier.fillMaxSize(),

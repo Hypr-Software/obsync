@@ -193,9 +193,11 @@ private fun ObsyncRoot(
                         }
                     }
                 }
+
                 Lifecycle.Event.ON_PAUSE -> {
                     PillToastBus.setAppInForeground(false)
                 }
+
                 else -> Unit
             }
         }

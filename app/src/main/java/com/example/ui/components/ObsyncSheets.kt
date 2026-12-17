@@ -128,10 +128,13 @@ fun GitHubAuthAndRepoSheet(
                     Text(
                         text = when {
                             needsAuth -> "Sign in with GitHub to connect your vault."
+
                             uiState.installationState.needsGitHubInstallation ->
                                 "Pick the repository you want Obsync to access."
+
                             uiState.repositories.size == 1 ->
                                 "Ready to verify and clone your selected repository."
+
                             else -> "Choose which authorized repository to clone."
                         },
                         style = MaterialTheme.typography.bodyMedium,

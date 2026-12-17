@@ -167,7 +167,9 @@ class SyncOrchestrator(
                 lastSyncMessage = when (trigger) {
                     SyncTrigger.OBSIDIAN_OPEN, SyncTrigger.MANUAL_PULL, SyncTrigger.REMOTE_UPDATE ->
                         "Checking for updates..."
+
                     SyncTrigger.OBSIDIAN_EXIT, SyncTrigger.MANUAL_PUSH -> "Saving changes..."
+
                     else -> "Checking for updates..."
                 },
                 lastErrorMessage = "",
@@ -196,11 +198,13 @@ class SyncOrchestrator(
                 if (showPillToast) {
                     when (phase) {
                         SyncPhase.CHECKING -> Unit
+
                         SyncPhase.PULL -> PillToastBus.emit(
                             context = context,
                             message = if (trigger == SyncTrigger.OBSIDIAN_EXIT) "Saving changes..." else "Downloading changes",
                             tone = PillToastTone.SYNCING,
                         )
+
                         SyncPhase.PUSH -> PillToastBus.emit(
                             context = context,
                             message = if (trigger == SyncTrigger.OBSIDIAN_EXIT) "Saving changes..." else "Pushing changes...",
@@ -224,6 +228,7 @@ class SyncOrchestrator(
                         onPhaseChange = onPhaseUpdate,
                     )
                 }
+
                 SyncTrigger.OBSIDIAN_EXIT, SyncTrigger.MANUAL_PUSH -> {
                     _activeSyncPhase.value = SyncPhase.CHECKING
                     gitEngine.commitAndPushForObsidianExit(
@@ -237,6 +242,7 @@ class SyncOrchestrator(
                         onPhaseChange = onPhaseUpdate,
                     )
                 }
+
                 SyncTrigger.PERIODIC, SyncTrigger.MANUAL_SYNC, SyncTrigger.CLONE -> {
                     _activeSyncPhase.value = SyncPhase.CHECKING
                     gitEngine.syncNow(
@@ -354,7 +360,9 @@ class SyncOrchestrator(
                 SyncOutcome.PUSHED,
                 SyncOutcome.CLONED,
                 -> PillToastTone.SUCCESS
+
                 SyncOutcome.CONFLICT_RESOLVED -> PillToastTone.WARNING
+
                 SyncOutcome.FAILED -> PillToastTone.ERROR
             }
             val displayToastMessage = when {
@@ -378,7 +386,9 @@ class SyncOrchestrator(
                 } else {
                     tapticEngine?.play(FeedbackCue.SEAL)
                 }
+
                 SyncOutcome.CONFLICT_RESOLVED -> tapticEngine?.play(FeedbackCue.SHAKE)
+
                 SyncOutcome.FAILED -> tapticEngine?.play(FeedbackCue.NUDGE)
             }
         }
@@ -413,6 +423,7 @@ class SyncOrchestrator(
                 clearAuthExpired()
                 false
             }
+
             is RemoteCommitCheckResult.Unauthorized -> {
                 markAuthExpired()
                 preferences.updateRemoteCheck(etag = null, timestamp = now)
@@ -423,6 +434,7 @@ class SyncOrchestrator(
                 )
                 false
             }
+
             is RemoteCommitCheckResult.NewCommit -> {
                 clearAuthExpired()
                 preferences.updateRemoteCheck(etag = check.etag, timestamp = now)
@@ -448,6 +460,7 @@ class SyncOrchestrator(
                     false
                 }
             }
+
             is RemoteCommitCheckResult.Error -> {
                 preferences.updateRemoteCheck(etag = null, timestamp = now)
                 telemetryClient?.recordError(

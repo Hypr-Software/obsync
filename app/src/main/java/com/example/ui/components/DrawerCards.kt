@@ -105,10 +105,13 @@ fun GitHubAuthRenewalCard(
         val description = when {
             isSignedIn && vaultRepoName.isNotBlank() ->
                 "GitHub authorization for $accountLabel expired or was revoked. Renew permission to resume syncing $vaultRepoName."
+
             isSignedIn ->
                 "GitHub authorization for $accountLabel expired or was revoked. Renew permission to keep syncing."
+
             vaultRepoName.isNotBlank() ->
                 "Obsync is no longer authorized with GitHub. Renew permission to resume syncing $vaultRepoName."
+
             else ->
                 "Obsync is no longer signed in to GitHub. Renew permission to connect and sync your vault."
         }
@@ -175,16 +178,22 @@ fun RepoSetupCard(
             text = when {
                 authInvalid && !uiState.isGitHubAuthValid ->
                     "GitHub session expired. Refresh access to continue syncing."
+
                 !settings.isSignedIn ->
                     "Sign in with GitHub and select your vault repository."
+
                 isOAuthAppMisconfigured ->
                     "Unable to verify repository permissions. Retry or use a Personal Access Token."
+
                 needsGitHubInstallation ->
                     "Select a repository on GitHub so Obsync can access your vault."
+
                 !hasStorageAccess ->
                     "Storage access was revoked. Grant file access and select your vault folder to continue."
+
                 draft.selectedRepo != null && !isRepoValidated ->
                     "Verify your selected repository, then pick a local folder to clone."
+
                 else ->
                     "Connect your GitHub repository and local vault folder to finish cloning."
             },
@@ -501,7 +510,7 @@ fun RepoStateCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = "${localOutgoingCount}↑",
+                    text = "$localOutgoingCount↑",
                     style = MaterialTheme.typography.labelMedium,
                     color = if (localOutgoingCount > 0) {
                         MaterialTheme.colorScheme.onSurface
@@ -510,7 +519,7 @@ fun RepoStateCard(
                     },
                 )
                 Text(
-                    text = "${remoteIncomingCount}↓",
+                    text = "$remoteIncomingCount↓",
                     style = MaterialTheme.typography.labelMedium,
                     color = if (remoteIncomingCount > 0) {
                         MaterialTheme.colorScheme.onSurface

@@ -225,6 +225,7 @@ fun OnboardingScreen(
                             uiState = uiState,
                             onRetryGitCheck = onRetryGitCheck,
                         )
+
                         OnboardingStep.CONNECT_GITHUB -> ConnectGitHubStepContent(
                             uiState = uiState,
                             showPatInput = showPatInput,
@@ -240,6 +241,7 @@ fun OnboardingScreen(
                                 onSignOut()
                             },
                         )
+
                         OnboardingStep.SELECT_REPO -> SelectRepoStepContent(
                             uiState = uiState,
                             onSearchQueryChange = onSearchQueryChange,
@@ -253,6 +255,7 @@ fun OnboardingScreen(
                                 onSignOut()
                             },
                         )
+
                         OnboardingStep.PERMISSIONS -> PermissionsChecklistStepContent(
                             uiState = uiState,
                             onRequestStorageAccess = onRequestStorageAccess,
@@ -260,6 +263,7 @@ fun OnboardingScreen(
                             onRequestBatteryOptimization = onRequestBatteryOptimization,
                             onDismissPermissionFeedback = onDismissPermissionFeedback,
                         )
+
                         OnboardingStep.LOCATION_AND_CLONE -> LocationAndCloneStepContent(
                             uiState = uiState,
                             onRetryGitCheck = onRetryGitCheck,
@@ -409,12 +413,16 @@ private fun OnboardingHeader(
     val (titleRes, subtitleRes) = when (currentStep) {
         OnboardingStep.WELCOME ->
             R.string.onboarding_welcome_title to null
+
         OnboardingStep.CONNECT_GITHUB ->
             R.string.onboarding_github_title to R.string.onboarding_github_subtitle
+
         OnboardingStep.SELECT_REPO ->
             R.string.onboarding_repo_title to R.string.onboarding_repo_subtitle
+
         OnboardingStep.PERMISSIONS ->
             R.string.onboarding_permissions_title to R.string.onboarding_permissions_subtitle
+
         OnboardingStep.LOCATION_AND_CLONE ->
             R.string.onboarding_location_title to R.string.onboarding_location_subtitle
     }
@@ -505,6 +513,7 @@ private fun OnboardingBottomCta(
                     onClick = onAdvanceStep,
                 )
             }
+
             OnboardingStep.CONNECT_GITHUB -> {
                 if (isSignedInValid) {
                     PrimaryPillButton(
@@ -583,6 +592,7 @@ private fun OnboardingBottomCta(
                     }
                 }
             }
+
             OnboardingStep.SELECT_REPO -> {
                 when {
                     uiState.installationState.needsGitHubInstallation -> {
@@ -612,6 +622,7 @@ private fun OnboardingBottomCta(
                             )
                         }
                     }
+
                     uiState.installationState.isOAuthAppMisconfigured ||
                         (uiState.repoErrorMessage.isNotBlank() && uiState.repositories.isEmpty()) -> {
                         Button(
@@ -644,6 +655,7 @@ private fun OnboardingBottomCta(
                             )
                         }
                     }
+
                     else -> {
                         if (settings.authMethod == AuthMethod.FIREBASE_GITHUB && uiState.repositories.isNotEmpty()) {
                             OutlinedButton(
@@ -681,6 +693,7 @@ private fun OnboardingBottomCta(
                     }
                 }
             }
+
             OnboardingStep.PERMISSIONS -> {
                 val label = when {
                     !status.hasAllFilesAccess -> "Grant All Files Access First"
@@ -694,6 +707,7 @@ private fun OnboardingBottomCta(
                     onClick = onAdvanceStep,
                 )
             }
+
             OnboardingStep.LOCATION_AND_CLONE -> {
                 OutlinedButton(
                     onClick = {

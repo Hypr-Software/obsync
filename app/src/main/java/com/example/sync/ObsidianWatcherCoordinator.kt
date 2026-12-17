@@ -233,6 +233,7 @@ class ObsidianWatcherCoordinator(
 
         when (screenOffSyncOutcome) {
             ScreenOffSyncOutcome.NONE -> Unit
+
             ScreenOffSyncOutcome.SYNCED -> {
                 screenOffSyncOutcome = ScreenOffSyncOutcome.NONE
                 revealScreenOffResultOnCompletion = false
@@ -244,6 +245,7 @@ class ObsidianWatcherCoordinator(
                     )
                 }
             }
+
             ScreenOffSyncOutcome.FAILED -> {
                 screenOffSyncOutcome = ScreenOffSyncOutcome.NONE
                 revealScreenOffResultOnCompletion = false
@@ -255,6 +257,7 @@ class ObsidianWatcherCoordinator(
                     )
                 }
             }
+
             ScreenOffSyncOutcome.OFFLINE -> {
                 screenOffSyncOutcome = ScreenOffSyncOutcome.NONE
                 revealScreenOffResultOnCompletion = false
@@ -266,6 +269,7 @@ class ObsidianWatcherCoordinator(
                     )
                 }
             }
+
             ScreenOffSyncOutcome.IN_PROGRESS -> {
                 if (!revealScreenOffResultOnCompletion) {
                     revealScreenOffResultOnCompletion = true
@@ -301,9 +305,11 @@ class ObsidianWatcherCoordinator(
                     )
                 }
             }
+
             SessionState.OBSIDIAN_ACTIVE -> {
                 // Duplicate window-state event while Obsidian is already active: ignore.
             }
+
             SessionState.IDLE -> {
                 sessionState = SessionState.OBSIDIAN_ACTIVE
                 if (now - lastOpenSyncMs >= OPEN_DEDUP_MS) {
@@ -451,8 +457,10 @@ class ObsidianWatcherCoordinator(
                 scope.launch {
                     val isLatestRun = activeRun?.generation == runState.generation
                     val wasScreenOffSync = runState.fromScreenOff ||
-                        (trigger == SyncTrigger.OBSIDIAN_EXIT &&
-                            screenOffSyncOutcome == ScreenOffSyncOutcome.IN_PROGRESS)
+                        (
+                            trigger == SyncTrigger.OBSIDIAN_EXIT &&
+                                screenOffSyncOutcome == ScreenOffSyncOutcome.IN_PROGRESS
+                            )
                     if (isLatestRun) {
                         activeRun = null
                     }

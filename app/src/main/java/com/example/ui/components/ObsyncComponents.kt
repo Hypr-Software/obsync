@@ -105,16 +105,19 @@ fun SemanticStatePill(
             semantic.success,
             semantic.success,
         )
+
         PillToastTone.WARNING -> Triple(
             semantic.warningContainer,
             semantic.warning,
             semantic.warning,
         )
+
         PillToastTone.ERROR -> Triple(
             semantic.errorContainer,
             semantic.error,
             semantic.error,
         )
+
         PillToastTone.SYNCING, PillToastTone.NEUTRAL, PillToastTone.OFFLINE -> Triple(
             MaterialTheme.colorScheme.surfaceContainerHigh,
             MaterialTheme.colorScheme.onSurface,
@@ -251,6 +254,7 @@ fun BottomPillToastOverlay(
                                         color = ObsidianPurple,
                                     )
                                 }
+
                                 PillToastTone.SUCCESS -> {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_pill_check),
@@ -259,6 +263,7 @@ fun BottomPillToastOverlay(
                                         modifier = Modifier.size(21.dp),
                                     )
                                 }
+
                                 PillToastTone.WARNING -> {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_pill_warning),
@@ -267,6 +272,7 @@ fun BottomPillToastOverlay(
                                         modifier = Modifier.size(21.dp),
                                     )
                                 }
+
                                 PillToastTone.ERROR -> {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_pill_error),
@@ -275,6 +281,7 @@ fun BottomPillToastOverlay(
                                         modifier = Modifier.size(21.dp),
                                     )
                                 }
+
                                 PillToastTone.OFFLINE -> {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_pill_plane),
@@ -283,6 +290,7 @@ fun BottomPillToastOverlay(
                                         modifier = Modifier.size(21.dp),
                                     )
                                 }
+
                                 PillToastTone.NEUTRAL -> {
                                     Box(
                                         modifier = Modifier

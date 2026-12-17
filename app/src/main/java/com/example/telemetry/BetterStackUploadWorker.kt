@@ -43,9 +43,11 @@ class BetterStackUploadWorker(
                 is IngestResult.Success -> {
                     telemetryDao.deleteByIds(ids)
                 }
+
                 is IngestResult.DropBatchFailure -> {
                     telemetryDao.deleteByIds(ids)
                 }
+
                 is IngestResult.RetryableFailure -> {
                     val exceededIds = batch.filter { it.retryCount + 1 >= MAX_RETRY_ATTEMPTS }.map { it.id }
                     val retryIds = batch.filter { it.retryCount + 1 < MAX_RETRY_ATTEMPTS }.map { it.id }
@@ -57,9 +59,11 @@ class BetterStackUploadWorker(
                         return Result.retry()
                     }
                 }
+
                 is IngestResult.AuthFailure -> {
                     return Result.failure()
                 }
+
                 is IngestResult.NotConfigured -> {
                     return Result.success()
                 }

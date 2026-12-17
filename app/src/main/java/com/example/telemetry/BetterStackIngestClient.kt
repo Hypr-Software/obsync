@@ -109,18 +109,22 @@ class BetterStackIngestClient(
                 val code = response.code
                 when {
                     response.isSuccessful -> IngestResult.Success
+
                     code == 401 || code == 403 -> IngestResult.AuthFailure(
                         statusCode = code,
                         reason = "Better Stack rejected token (HTTP $code)",
                     )
+
                     code == 400 || code == 406 || code == 413 -> IngestResult.DropBatchFailure(
                         statusCode = code,
                         reason = "Better Stack rejected payload (HTTP $code)",
                     )
+
                     code == 429 || code >= 500 -> IngestResult.RetryableFailure(
                         statusCode = code,
                         reason = "Better Stack temporary failure (HTTP $code)",
                     )
+
                     else -> IngestResult.DropBatchFailure(
                         statusCode = code,
                         reason = "Better Stack unexpected HTTP $code",
@@ -135,12 +139,10 @@ class BetterStackIngestClient(
         }
     }
 
-    private fun normalizeHost(rawHost: String): String {
-        return rawHost.trim()
-            .removePrefix("https://")
-            .removePrefix("http://")
-            .trimEnd('/')
-    }
+    private fun normalizeHost(rawHost: String): String = rawHost.trim()
+        .removePrefix("https://")
+        .removePrefix("http://")
+        .trimEnd('/')
 
     companion object {
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
@@ -151,12 +153,10 @@ class BetterStackIngestClient(
             return sdf.format(Date(timestampMs))
         }
 
-        private fun defaultHttpClient(): OkHttpClient {
-            return OkHttpClient.Builder()
-                .connectTimeout(15, TimeUnit.SECONDS)
-                .writeTimeout(20, TimeUnit.SECONDS)
-                .readTimeout(20, TimeUnit.SECONDS)
-                .build()
-        }
+        private fun defaultHttpClient(): OkHttpClient = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .writeTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .build()
     }
 }

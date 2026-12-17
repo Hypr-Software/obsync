@@ -223,6 +223,7 @@ internal fun RepoValidationCard(
                         )
                     }
                 }
+
                 is RepoValidationState.Valid -> {
                     if (!validation.canPush) {
                         Text(
@@ -259,6 +260,7 @@ internal fun RepoValidationCard(
                         }
                     }
                 }
+
                 is RepoValidationState.Invalid -> {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -332,6 +334,7 @@ internal fun RepoValidationCard(
                         }
                     }
                 }
+
                 RepoValidationState.Idle -> {
                     OutlinedButton(
                         onClick = {

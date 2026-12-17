@@ -179,6 +179,7 @@ class VaultMaintenanceEngine(
                     }
                     "Kept local version of ${primaryFile.name}"
                 }
+
                 ConflictResolutionChoice.KEEP_REMOTE -> {
                     if (!conflictFile.exists()) {
                         error("Conflict copy ${entry.conflictRelPath} is missing")
@@ -190,6 +191,7 @@ class VaultMaintenanceEngine(
                     }
                     "Restored incoming version for ${primaryFile.name}"
                 }
+
                 ConflictResolutionChoice.KEEP_BOTH -> {
                     if (!conflictFile.exists()) {
                         error("Conflict copy ${entry.conflictRelPath} is missing")
@@ -346,10 +348,12 @@ class VaultMaintenanceEngine(
                         i++
                         j++
                     }
+
                     dp[i + 1][j] >= dp[i][j + 1] -> {
                         result.add(ConflictDiffLine(DiffLineType.REMOVED, localMid[i]))
                         i++
                     }
+
                     else -> {
                         result.add(ConflictDiffLine(DiffLineType.ADDED, remoteMid[j]))
                         j++

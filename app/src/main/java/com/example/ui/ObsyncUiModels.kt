@@ -153,10 +153,13 @@ data class ObsyncUiState(
         get() = when {
             effectiveGitHubAppSlug.isNotBlank() ->
                 "https://github.com/apps/$effectiveGitHubAppSlug/installations/new"
+
             installationState.manageUrl.isNotBlank() ->
                 installationState.manageUrl
+
             settings.installationManageUrl.isNotBlank() ->
                 settings.installationManageUrl
+
             else ->
                 "https://github.com/settings/installations"
         }

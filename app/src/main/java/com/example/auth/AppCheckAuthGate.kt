@@ -70,27 +70,25 @@ class FirebaseAppCheckAuthGate(
     private val onLogWarning: (String) -> Unit = { message -> Log.w(TAG, message) },
 ) : AppCheckAuthGate {
 
-    override suspend fun verifyAttestation(forceRefresh: Boolean): AppCheckGateResult {
-        return try {
-            val token = withTimeout(timeoutMs) {
-                tokenFetcher(forceRefresh)
-            }
-            if (token.isNotBlank()) {
-                AppCheckGateResult.Verified
-            } else {
-                onLogWarning("App Check returned an empty token.")
-                AppCheckGateResult.Rejected("empty_token")
-            }
-        } catch (_: TimeoutCancellationException) {
-            onLogWarning("App Check attestation timed out after ${timeoutMs}ms.")
-            AppCheckGateResult.Rejected("timeout")
-        } catch (ce: CancellationException) {
-            throw ce
-        } catch (e: Throwable) {
-            val reason = classifyAppCheckGateFailure(e)
-            onLogWarning("App Check attestation rejected ($reason).")
-            AppCheckGateResult.Rejected(reason)
+    override suspend fun verifyAttestation(forceRefresh: Boolean): AppCheckGateResult = try {
+        val token = withTimeout(timeoutMs) {
+            tokenFetcher(forceRefresh)
         }
+        if (token.isNotBlank()) {
+            AppCheckGateResult.Verified
+        } else {
+            onLogWarning("App Check returned an empty token.")
+            AppCheckGateResult.Rejected("empty_token")
+        }
+    } catch (_: TimeoutCancellationException) {
+        onLogWarning("App Check attestation timed out after ${timeoutMs}ms.")
+        AppCheckGateResult.Rejected("timeout")
+    } catch (ce: CancellationException) {
+        throw ce
+    } catch (e: Throwable) {
+        val reason = classifyAppCheckGateFailure(e)
+        onLogWarning("App Check attestation rejected ($reason).")
+        AppCheckGateResult.Rejected(reason)
     }
 }
 

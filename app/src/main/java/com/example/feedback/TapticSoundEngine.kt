@@ -279,26 +279,31 @@ class TapticSoundEngine(
                 comp.addPrimitive(click, 1.0f, 0)
                 comp.addPrimitive(tick, 0.78f, 26)
             }
+
             FeedbackCue.UNCLASP -> {
                 // Soft release tick at 0ms + main peak at 24ms
                 comp.addPrimitive(tick, 0.65f, 0)
                 comp.addPrimitive(lowTick, 0.88f, 24)
             }
+
             FeedbackCue.ROCKER -> {
                 // Single decisive mechanical switch click
                 comp.addPrimitive(click, 0.96f, 0)
             }
+
             FeedbackCue.UNDO -> {
                 // Reverse sweep synced to 25ms / 50ms / 75ms peaks
                 comp.addPrimitive(tick, 0.72f, 20)
                 comp.addPrimitive(click, 0.94f, 25)
                 comp.addPrimitive(lowTick, 0.62f, 26)
             }
+
             FeedbackCue.NUDGE -> {
                 // Twin sharp alert taps at 0ms and 100ms
                 comp.addPrimitive(click, 1.0f, 0)
                 comp.addPrimitive(click, 0.96f, 95)
             }
+
             FeedbackCue.REVEAL -> {
                 // Immediate finger latch + ascending pulses synced to 680ms / 870ms / 1070ms / 1300ms / 1560ms
                 comp.addPrimitive(tick, 0.78f, 0)
@@ -308,29 +313,34 @@ class TapticSoundEngine(
                 comp.addPrimitive(thud, 1.0f, 230)
                 comp.addPrimitive(tick, 0.62f, 260)
             }
+
             FeedbackCue.DOWNLINK -> {
                 // Subtle pull start + crisp arrival impact at ~150ms / 180ms
                 comp.addPrimitive(tick, 0.48f, 0)
                 comp.addPrimitive(click, 0.96f, 148)
                 comp.addPrimitive(thud, 0.84f, 30)
             }
+
             FeedbackCue.UPLINK -> {
                 // Ascending push cadence: 25ms -> 75ms -> 145ms
                 comp.addPrimitive(tick, 0.52f, 25)
                 comp.addPrimitive(tick, 0.76f, 48)
                 comp.addPrimitive(click, 1.0f, 68)
             }
+
             FeedbackCue.SEAL -> {
                 // Firm lock-in thud + confirmation click
                 comp.addPrimitive(thud, 1.0f, 0)
                 comp.addPrimitive(click, 0.90f, 45)
             }
+
             FeedbackCue.SHAKE -> {
                 // Rapid triple conflict rattle at 0ms / 50ms / 100ms
                 comp.addPrimitive(click, 1.0f, 0)
                 comp.addPrimitive(tick, 0.90f, 46)
                 comp.addPrimitive(tick, 0.75f, 48)
             }
+
             FeedbackCue.CALLOUT -> return null
         }
         return comp.compose()
@@ -343,10 +353,15 @@ class TapticSoundEngine(
     ): VibrationEffect {
         val (timings, amplitudes) = when (cue) {
             FeedbackCue.CLASP -> longArrayOf(0, 18, 14, 12) to intArrayOf(0, 255, 0, 195)
+
             FeedbackCue.UNCLASP -> longArrayOf(0, 10, 16, 16) to intArrayOf(0, 165, 0, 230)
+
             FeedbackCue.ROCKER -> longArrayOf(0, 16) to intArrayOf(0, 245)
+
             FeedbackCue.UNDO -> longArrayOf(20, 12, 16, 18, 14, 10) to intArrayOf(0, 185, 0, 240, 0, 160)
+
             FeedbackCue.NUDGE -> longArrayOf(0, 22, 76, 22) to intArrayOf(0, 255, 0, 245)
+
             FeedbackCue.REVEAL -> longArrayOf(
                 0, 14,
                 666, 14,
@@ -362,10 +377,15 @@ class TapticSoundEngine(
                 0, 255,
                 0, 165,
             )
+
             FeedbackCue.DOWNLINK -> longArrayOf(0, 10, 140, 22, 18, 16) to intArrayOf(0, 125, 0, 245, 0, 205)
+
             FeedbackCue.UPLINK -> longArrayOf(25, 10, 40, 14, 52, 22) to intArrayOf(0, 135, 0, 195, 0, 255)
+
             FeedbackCue.SEAL -> longArrayOf(0, 28, 22, 16) to intArrayOf(0, 255, 0, 230)
+
             FeedbackCue.SHAKE -> longArrayOf(0, 20, 30, 16, 32, 12) to intArrayOf(0, 255, 0, 225, 0, 185)
+
             FeedbackCue.CALLOUT -> longArrayOf(0) to intArrayOf(0)
         }
         return if (hasAmplitudeControl) {

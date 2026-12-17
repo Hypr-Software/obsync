@@ -321,6 +321,7 @@ private fun ConflictEntryCard(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+
                         entry.diffLines.isEmpty() -> {
                             Text(
                                 text = "Files are identical in text.",
@@ -328,6 +329,7 @@ private fun ConflictEntryCard(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+
                         else -> {
                             val maxLines = 180
                             val visibleLines = remember(entry.diffLines) { entry.diffLines.take(maxLines) }
@@ -344,11 +346,13 @@ private fun ConflictEntryCard(
                                             "+ ",
                                             ObsyncTheme.semantic.success,
                                         )
+
                                         DiffLineType.REMOVED -> Triple(
                                             ObsyncTheme.semantic.errorContainer.copy(alpha = 0.65f),
                                             "- ",
                                             ObsyncTheme.semantic.error,
                                         )
+
                                         DiffLineType.CONTEXT -> Triple(
                                             Color.Transparent,
                                             "  ",

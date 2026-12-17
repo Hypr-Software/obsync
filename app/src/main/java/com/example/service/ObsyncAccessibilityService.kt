@@ -37,9 +37,11 @@ class ObsyncAccessibilityService : AccessibilityService() {
                 Intent.ACTION_SCREEN_OFF -> {
                     watcher.onScreenOff()
                 }
+
                 Intent.ACTION_USER_PRESENT -> {
                     watcher.onDeviceUnlocked()
                 }
+
                 Intent.ACTION_SCREEN_ON -> {
                     val keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
                     if (keyguardManager?.isKeyguardLocked == false) {

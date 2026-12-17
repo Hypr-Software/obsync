@@ -221,18 +221,22 @@ class ObsyncGitEngine(
         return when {
             clean.startsWith("Cloning into", ignoreCase = true) ->
                 GitCloneProgress("Connecting to GitHub...", null)
+
             clean.startsWith("Enumerating objects", ignoreCase = true) ->
                 GitCloneProgress("Enumerating objects...", 0.06f)
+
             clean.startsWith("Counting objects", ignoreCase = true) ->
                 GitCloneProgress(
                     statusText = if (pct != null) "Counting objects · $pct%" else "Counting objects...",
                     fraction = stageFrac?.let { 0.06f + it * 0.08f } ?: 0.08f,
                 )
+
             clean.startsWith("Compressing objects", ignoreCase = true) ->
                 GitCloneProgress(
                     statusText = if (pct != null) "Compressing objects · $pct%" else "Compressing objects...",
                     fraction = stageFrac?.let { 0.14f + it * 0.10f } ?: 0.16f,
                 )
+
             clean.startsWith("Receiving objects", ignoreCase = true) -> {
                 val stats = clean.substringAfter("(", "").substringBefore(")", "")
                 val label = when {
@@ -245,17 +249,20 @@ class ObsyncGitEngine(
                     fraction = stageFrac?.let { 0.24f + it * 0.50f } ?: 0.30f,
                 )
             }
+
             clean.startsWith("Resolving deltas", ignoreCase = true) ->
                 GitCloneProgress(
                     statusText = if (pct != null) "Resolving deltas · $pct%" else "Resolving deltas...",
                     fraction = stageFrac?.let { 0.74f + it * 0.14f } ?: 0.78f,
                 )
+
             clean.startsWith("Updating files", ignoreCase = true) ||
                 clean.startsWith("Checking out files", ignoreCase = true) ->
                 GitCloneProgress(
                     statusText = if (pct != null) "Writing vault files · $pct%" else "Writing vault files...",
                     fraction = stageFrac?.let { 0.88f + it * 0.10f } ?: 0.90f,
                 )
+
             else -> null
         }
     }

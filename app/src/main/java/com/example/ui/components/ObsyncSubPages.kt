@@ -569,13 +569,16 @@ fun SyncHistoryPage(
     val filtered = remember(logs, selectedFilter) {
         when (selectedFilter) {
             PageLogFilter.ALL -> logs
+
             PageLogFilter.SYNCED -> logs.filter {
                 it.outcomeEnum == SyncOutcome.PULLED ||
                     it.outcomeEnum == SyncOutcome.PUSHED ||
                     it.outcomeEnum == SyncOutcome.ALREADY_UP_TO_DATE ||
                     it.outcomeEnum == SyncOutcome.CLONED
             }
+
             PageLogFilter.CONFLICTS -> logs.filter { it.outcomeEnum == SyncOutcome.CONFLICT_RESOLVED }
+
             PageLogFilter.ERRORS -> logs.filter { it.outcomeEnum == SyncOutcome.FAILED }
         }
     }
@@ -935,10 +938,13 @@ fun GitHubAuthRenewalPage(
                             text = when {
                                 isSignedInValid && repoName.isNotBlank() ->
                                     "Your GitHub access is active again. Obsync can resume syncing $repoName."
+
                                 isSignedInValid ->
                                     "Your GitHub account is connected and ready."
+
                                 repoName.isNotBlank() ->
                                     "Reauthorize Obsync with GitHub to resume syncing $repoName."
+
                                 else ->
                                     "Sign in again or update your token to restore GitHub sync access."
                             },

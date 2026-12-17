@@ -80,11 +80,13 @@ object CryptoHelper {
                     String(cipher.doFinal(cipherText), Charsets.UTF_8)
                 }.getOrDefault("")
             }
+
             stored.startsWith(PREFIX_FALLBACK) -> {
                 runCatching {
                     String(Base64.decode(stored.removePrefix(PREFIX_FALLBACK), Base64.NO_WRAP), Charsets.UTF_8)
                 }.getOrDefault("")
             }
+
             else -> stored
         }
     }

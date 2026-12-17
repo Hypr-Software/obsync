@@ -189,6 +189,7 @@ class GitHubRepository(
             val instResponse = restApi.getUserInstallations("Bearer $token")
             when (instResponse.code()) {
                 401 -> return AuthorizedReposResult.Unauthorized
+
                 403, 404 -> return AuthorizedReposResult.OAuthAppMisconfigured(
                     "Unable to verify repository permissions (HTTP ${instResponse.code()}).",
                 )
@@ -274,6 +275,7 @@ class GitHubRepository(
             )
             when (repoResponse.code()) {
                 401 -> return RepoValidationResult.Unauthorized
+
                 403, 404 -> return RepoValidationResult.Invalid(
                     "Repository ${repo.fullName} is not granted to this GitHub App installation (HTTP ${repoResponse.code()}).",
                 )
@@ -287,8 +289,10 @@ class GitHubRepository(
             val canPull = verifiedRepo.permissions?.pull ?: true
             val canPush = when {
                 installationContentsPerm.equals("read", ignoreCase = true) -> false
+
                 installationContentsPerm.equals("write", ignoreCase = true) ->
                     verifiedRepo.permissions?.push ?: true
+
                 else -> verifiedRepo.permissions?.push ?: true
             }
 
@@ -304,16 +308,19 @@ class GitHubRepository(
             )
             when (headResponse.code()) {
                 401 -> RepoValidationResult.Unauthorized
+
                 409 -> RepoValidationResult.Valid(
                     repo = verifiedRepo,
                     canPush = canPush,
                     isEmptyRepo = true,
                 )
+
                 in 200..299 -> RepoValidationResult.Valid(
                     repo = verifiedRepo,
                     canPush = canPush,
                     isEmptyRepo = false,
                 )
+
                 else -> RepoValidationResult.Invalid(
                     "Could not verify branch '$branch' on ${verifiedRepo.fullName} (HTTP ${headResponse.code()}).",
                 )
@@ -336,35 +343,36 @@ class GitHubRepository(
         repo: String,
         branch: String,
         cachedEtag: String,
-    ): RemoteCommitCheckResult {
-        return runCatching {
-            val response = restApi.getBranchHeadCommit(
-                bearerToken = "Bearer $token",
-                owner = owner,
-                repo = repo,
-                branch = branch,
-                ifNoneMatch = cachedEtag.takeIf { it.isNotBlank() },
-            )
-            when (response.code()) {
-                304 -> RemoteCommitCheckResult.NotModified
-                401 -> RemoteCommitCheckResult.Unauthorized
-                in 200..299 -> {
-                    val sha = response.body()?.sha.orEmpty()
-                    val etag = response.headers()["ETag"].orEmpty()
-                    RemoteCommitCheckResult.NewCommit(sha = sha, etag = etag)
-                }
-                else -> RemoteCommitCheckResult.Error("GitHub HTTP ${response.code()}")
+    ): RemoteCommitCheckResult = runCatching {
+        val response = restApi.getBranchHeadCommit(
+            bearerToken = "Bearer $token",
+            owner = owner,
+            repo = repo,
+            branch = branch,
+            ifNoneMatch = cachedEtag.takeIf { it.isNotBlank() },
+        )
+        when (response.code()) {
+            304 -> RemoteCommitCheckResult.NotModified
+
+            401 -> RemoteCommitCheckResult.Unauthorized
+
+            in 200..299 -> {
+                val sha = response.body()?.sha.orEmpty()
+                val etag = response.headers()["ETag"].orEmpty()
+                RemoteCommitCheckResult.NewCommit(sha = sha, etag = etag)
             }
-        }.getOrElse { err ->
-            telemetryClient?.recordError(
-                eventType = "github_api_error",
-                message = err.localizedMessage ?: "Failed checking GitHub updates",
-                throwable = err,
-                context = mapOf("endpoint" to "getBranchHeadCommit"),
-                explicitSecrets = listOf(token),
-            )
-            RemoteCommitCheckResult.Error(err.localizedMessage ?: "Failed checking GitHub updates")
+
+            else -> RemoteCommitCheckResult.Error("GitHub HTTP ${response.code()}")
         }
+    }.getOrElse { err ->
+        telemetryClient?.recordError(
+            eventType = "github_api_error",
+            message = err.localizedMessage ?: "Failed checking GitHub updates",
+            throwable = err,
+            context = mapOf("endpoint" to "getBranchHeadCommit"),
+            explicitSecrets = listOf(token),
+        )
+        RemoteCommitCheckResult.Error(err.localizedMessage ?: "Failed checking GitHub updates")
     }
 
     suspend fun signOut() {

@@ -72,16 +72,13 @@ class FirebaseGitHubAuthManager(
     private val auth: FirebaseAuth
         get() = Firebase.auth
 
-    private fun buildGitHubProvider(): OAuthProvider {
-        return OAuthProvider.newBuilder(GITHUB_PROVIDER_ID)
-            .addCustomParameter("allow_signup", "true")
-            .build()
-    }
+    private fun buildGitHubProvider(): OAuthProvider = OAuthProvider.newBuilder(GITHUB_PROVIDER_ID)
+        .addCustomParameter("allow_signup", "true")
+        .build()
 
     fun isFirebaseSignedIn(): Boolean = auth.currentUser != null
 
-    fun isGitHubProviderLinked(): Boolean =
-        auth.currentUser?.providerData?.any { it.providerId == GITHUB_PROVIDER_ID } == true
+    fun isGitHubProviderLinked(): Boolean = auth.currentUser?.providerData?.any { it.providerId == GITHUB_PROVIDER_ID } == true
 
     fun currentFirebaseUid(): String = auth.currentUser?.uid.orEmpty()
 
@@ -90,8 +87,7 @@ class FirebaseGitHubAuthManager(
      * sign-in results are never dropped if Android destroys the Activity while backgrounded.
      * Runs a post-check App Check attestation on success so no unverified session slips through.
      */
-    suspend fun consumePendingAuthResult(): GitHubAuthOutcome? =
-        consumePendingAuthResultInternal(skipPostCheck = false)
+    suspend fun consumePendingAuthResult(): GitHubAuthOutcome? = consumePendingAuthResultInternal(skipPostCheck = false)
 
     private suspend fun consumePendingAuthResultInternal(skipPostCheck: Boolean): GitHubAuthOutcome? {
         val pendingTask = try {
@@ -122,8 +118,7 @@ class FirebaseGitHubAuthManager(
         }
     }
 
-    suspend fun signInWithGitHub(activity: Activity): GitHubAuthOutcome =
-        signInWithGitHubInternal(activity, skipPreFlight = false)
+    suspend fun signInWithGitHub(activity: Activity): GitHubAuthOutcome = signInWithGitHubInternal(activity, skipPreFlight = false)
 
     private suspend fun signInWithGitHubInternal(
         activity: Activity,
@@ -150,8 +145,7 @@ class FirebaseGitHubAuthManager(
     /**
      * Links GitHub to an already signed-in Firebase account using startActivityForLinkWithProvider.
      */
-    suspend fun linkGitHubToCurrentUser(activity: Activity): GitHubAuthOutcome =
-        linkGitHubToCurrentUserInternal(activity, skipPreFlight = false)
+    suspend fun linkGitHubToCurrentUser(activity: Activity): GitHubAuthOutcome = linkGitHubToCurrentUserInternal(activity, skipPreFlight = false)
 
     private suspend fun linkGitHubToCurrentUserInternal(
         activity: Activity,
@@ -278,13 +272,12 @@ class FirebaseGitHubAuthManager(
         }
     }
 
-    private suspend fun requireAttestation(stage: String): GitHubAuthOutcome.Unavailable? {
-        return when (val gateResult = appCheckGate.verifyAttestation(forceRefresh = false)) {
-            AppCheckGateResult.Verified -> null
-            is AppCheckGateResult.Rejected -> {
-                recordBlockedTelemetry(stage = stage, reason = gateResult.reasonCode)
-                unavailableOutcome(gateResult.reasonCode)
-            }
+    private suspend fun requireAttestation(stage: String): GitHubAuthOutcome.Unavailable? = when (val gateResult = appCheckGate.verifyAttestation(forceRefresh = false)) {
+        AppCheckGateResult.Verified -> null
+
+        is AppCheckGateResult.Rejected -> {
+            recordBlockedTelemetry(stage = stage, reason = gateResult.reasonCode)
+            unavailableOutcome(gateResult.reasonCode)
         }
     }
 
@@ -300,11 +293,10 @@ class FirebaseGitHubAuthManager(
         )
     }
 
-    private fun unavailableOutcome(reasonCode: String): GitHubAuthOutcome.Unavailable =
-        GitHubAuthOutcome.Unavailable(
-            message = unavailableMessageProvider(),
-            reasonCode = reasonCode,
-        )
+    private fun unavailableOutcome(reasonCode: String): GitHubAuthOutcome.Unavailable = GitHubAuthOutcome.Unavailable(
+        message = unavailableMessageProvider(),
+        reasonCode = reasonCode,
+    )
 
     private fun mapAuthResult(result: AuthResult): GitHubAuthOutcome {
         val oauthCredential = result.credential as? OAuthCredential
@@ -324,68 +316,68 @@ class FirebaseGitHubAuthManager(
         )
     }
 
-    private fun mapAuthException(e: Exception): GitHubAuthOutcome {
-        return when (e) {
-            is FirebaseAuthUserCollisionException -> {
-                telemetryClient?.recordEvent(
-                    eventType = "firebase_auth_collision",
-                    level = "warn",
-                    message = "Firebase account collision during GitHub OAuth",
-                    context = mapOf("has_signed_in_user" to (auth.currentUser != null)),
-                )
-                val emailText = e.email?.takeIf { it.isNotBlank() }
-                val message = if (emailText != null) {
-                    "An account with $emailText already exists using another sign-in method. Link GitHub to that account to continue."
-                } else {
-                    "This GitHub email is already linked to another sign-in method. Sign in with your existing account to link GitHub."
-                }
-                GitHubAuthOutcome.AccountCollision(
-                    email = emailText,
-                    message = message,
-                    hasSignedInFirebaseUser = auth.currentUser != null,
-                )
+    private fun mapAuthException(e: Exception): GitHubAuthOutcome = when (e) {
+        is FirebaseAuthUserCollisionException -> {
+            telemetryClient?.recordEvent(
+                eventType = "firebase_auth_collision",
+                level = "warn",
+                message = "Firebase account collision during GitHub OAuth",
+                context = mapOf("has_signed_in_user" to (auth.currentUser != null)),
+            )
+            val emailText = e.email?.takeIf { it.isNotBlank() }
+            val message = if (emailText != null) {
+                "An account with $emailText already exists using another sign-in method. Link GitHub to that account to continue."
+            } else {
+                "This GitHub email is already linked to another sign-in method. Sign in with your existing account to link GitHub."
             }
-            is FirebaseAuthException -> {
-                val code = e.errorCode
-                val msg = e.localizedMessage ?: "GitHub authentication failed ($code)."
-                if (code == "ERROR_WEB_CONTEXT_CANCELED" ||
-                    code == "ERROR_USER_CANCELLED" ||
-                    msg.contains("cancel", ignoreCase = true)
-                ) {
-                    GitHubAuthOutcome.Cancelled("GitHub sign-in cancelled.")
+            GitHubAuthOutcome.AccountCollision(
+                email = emailText,
+                message = message,
+                hasSignedInFirebaseUser = auth.currentUser != null,
+            )
+        }
+
+        is FirebaseAuthException -> {
+            val code = e.errorCode
+            val msg = e.localizedMessage ?: "GitHub authentication failed ($code)."
+            if (code == "ERROR_WEB_CONTEXT_CANCELED" ||
+                code == "ERROR_USER_CANCELLED" ||
+                msg.contains("cancel", ignoreCase = true)
+            ) {
+                GitHubAuthOutcome.Cancelled("GitHub sign-in cancelled.")
+            } else {
+                val unavailableReason = classifyFirebaseAuthUnavailableReason(e)
+                if (unavailableReason != null) {
+                    recordBlockedTelemetry(stage = "auth_exchange", reason = unavailableReason)
+                    unavailableOutcome(unavailableReason)
                 } else {
-                    val unavailableReason = classifyFirebaseAuthUnavailableReason(e)
-                    if (unavailableReason != null) {
-                        recordBlockedTelemetry(stage = "auth_exchange", reason = unavailableReason)
-                        unavailableOutcome(unavailableReason)
-                    } else {
-                        telemetryClient?.recordError(
-                            eventType = "firebase_auth_error",
-                            message = msg,
-                            throwable = e,
-                            context = mapOf("error_code" to code),
-                        )
-                        GitHubAuthOutcome.Error(msg)
-                    }
+                    telemetryClient?.recordError(
+                        eventType = "firebase_auth_error",
+                        message = msg,
+                        throwable = e,
+                        context = mapOf("error_code" to code),
+                    )
+                    GitHubAuthOutcome.Error(msg)
                 }
             }
-            else -> {
-                val msg = e.localizedMessage ?: "GitHub sign-in failed."
-                if (msg.contains("cancel", ignoreCase = true)) {
-                    GitHubAuthOutcome.Cancelled("GitHub sign-in cancelled.")
+        }
+
+        else -> {
+            val msg = e.localizedMessage ?: "GitHub sign-in failed."
+            if (msg.contains("cancel", ignoreCase = true)) {
+                GitHubAuthOutcome.Cancelled("GitHub sign-in cancelled.")
+            } else {
+                val unavailableReason = classifyFirebaseAuthUnavailableReason(e)
+                if (unavailableReason != null) {
+                    recordBlockedTelemetry(stage = "auth_exchange", reason = unavailableReason)
+                    unavailableOutcome(unavailableReason)
                 } else {
-                    val unavailableReason = classifyFirebaseAuthUnavailableReason(e)
-                    if (unavailableReason != null) {
-                        recordBlockedTelemetry(stage = "auth_exchange", reason = unavailableReason)
-                        unavailableOutcome(unavailableReason)
-                    } else {
-                        telemetryClient?.recordError(
-                            eventType = "firebase_auth_error",
-                            message = msg,
-                            throwable = e,
-                        )
-                        GitHubAuthOutcome.Error(msg)
-                    }
+                    telemetryClient?.recordError(
+                        eventType = "firebase_auth_error",
+                        message = msg,
+                        throwable = e,
+                    )
+                    GitHubAuthOutcome.Error(msg)
                 }
             }
         }

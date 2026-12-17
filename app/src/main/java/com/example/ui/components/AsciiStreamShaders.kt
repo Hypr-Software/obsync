@@ -1,6 +1,5 @@
 package com.example.ui.components
 
-import android.graphics.Color as AndroidColor
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cbrt
@@ -12,6 +11,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
+import android.graphics.Color as AndroidColor
 
 enum class AsciiStreamMode {
     UNCLONED,
@@ -73,6 +73,7 @@ data class AsciiStreamConfig(
                 grain = 0.20f,
                 burstEvery = 6.0f,
             )
+
             AsciiStreamMode.IDLE -> AsciiStreamConfig(
                 mode = mode,
                 colorA = AndroidColor.parseColor("#71717A"),
@@ -85,6 +86,7 @@ data class AsciiStreamConfig(
                 grain = 0.20f,
                 burstEvery = 6.0f,
             )
+
             AsciiStreamMode.ACTIVE_PULL -> AsciiStreamConfig(
                 mode = mode,
                 colorA = AndroidColor.parseColor("#5227FF"),
@@ -97,6 +99,7 @@ data class AsciiStreamConfig(
                 intensity = 2.00f,
                 grain = 0.20f,
             )
+
             AsciiStreamMode.ACTIVE_PUSH -> AsciiStreamConfig(
                 mode = mode,
                 colorA = AndroidColor.parseColor("#5227FF"),
@@ -109,6 +112,7 @@ data class AsciiStreamConfig(
                 intensity = 2.00f,
                 grain = 0.20f,
             )
+
             AsciiStreamMode.STOP -> AsciiStreamConfig(
                 mode = mode,
                 colorA = AndroidColor.parseColor("#2A0402"),
@@ -255,8 +259,7 @@ internal object AsciiStreamMath {
         )
     }
 
-    fun shade(lightness: Float, chroma: Float, hue: Float): FloatArray =
-        fromLab(floatArrayOf(lightness, chroma * cos(hue), chroma * sin(hue)))
+    fun shade(lightness: Float, chroma: Float, hue: Float): FloatArray = fromLab(floatArrayOf(lightness, chroma * cos(hue), chroma * sin(hue)))
 
     fun colorIntToLinearRgb(color: Int): FloatArray = floatArrayOf(
         toLinear(AndroidColor.red(color) / 255f),
