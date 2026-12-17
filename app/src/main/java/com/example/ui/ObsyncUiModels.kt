@@ -1,5 +1,6 @@
 package com.example.ui
 
+import androidx.compose.runtime.Immutable
 import com.example.BuildConfig
 import com.example.data.github.GitHubRepoDto
 import com.example.data.local.SyncLogEntity
@@ -14,6 +15,7 @@ import com.example.git.SyncPhase
 import com.example.ui.components.AsciiStreamMode
 import java.io.File
 
+@Immutable
 data class FirebaseGitHubAuthUiState(
     val isAuthenticating: Boolean = false,
     val isReauthenticating: Boolean = false,
@@ -29,6 +31,7 @@ data class FirebaseGitHubAuthUiState(
     val isBusy: Boolean get() = isAuthenticating || isReauthenticating || isLinkingAccount
 }
 
+@Immutable
 data class GitHubInstallationUiState(
     val needsGitHubInstallation: Boolean = false,
     val isOAuthAppMisconfigured: Boolean = false,
@@ -49,6 +52,7 @@ sealed class RepoValidationState {
     data class Invalid(val repo: GitHubRepoDto, val message: String) : RepoValidationState()
 }
 
+@Immutable
 data class CloneDraftState(
     val isSheetVisible: Boolean = false,
     val selectedRepo: GitHubRepoDto? = null,
@@ -76,6 +80,7 @@ data class CloneDraftState(
         }
 }
 
+@Immutable
 data class SystemStatusState(
     val hasCheckedSystem: Boolean = false,
     val hasAllFilesAccess: Boolean = false,
@@ -101,12 +106,14 @@ enum class OnboardingStep(val index: Int) {
     LOCATION_AND_CLONE(4),
 }
 
+@Immutable
 data class OnboardingUiState(
     val isHydrated: Boolean = false,
     val isActive: Boolean = false,
     val currentStep: OnboardingStep = OnboardingStep.WELCOME,
 )
 
+@Immutable
 data class VaultMaintenanceUiState(
     val conflicts: List<ConflictEntry> = emptyList(),
     val isConflictSheetVisible: Boolean = false,
@@ -117,6 +124,7 @@ data class VaultMaintenanceUiState(
     val isUpdatingGitignore: Boolean = false,
 )
 
+@Immutable
 data class ObsyncUiState(
     val settings: ObsyncSettings = ObsyncSettings(),
     val activeVault: VaultEntity? = null,
