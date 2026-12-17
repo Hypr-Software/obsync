@@ -26,6 +26,9 @@ interface ObsyncDao {
     @Insert
     suspend fun insertSyncLog(log: SyncLogEntity)
 
+    @Query("DELETE FROM sync_logs WHERE id NOT IN (SELECT id FROM sync_logs ORDER BY timestamp DESC LIMIT :keep)")
+    suspend fun pruneSyncLogs(keep: Int)
+
     @Query("DELETE FROM sync_logs")
     suspend fun clearSyncLogs()
 }

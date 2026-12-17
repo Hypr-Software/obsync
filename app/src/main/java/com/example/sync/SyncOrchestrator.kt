@@ -310,7 +310,7 @@ class SyncOrchestrator(
         )
         preferences.updateRemoteCheck(etag = null, timestamp = now)
 
-        dao.insertSyncLog(
+        recordSyncLog(
             SyncLogEntity(
                 vaultName = vault.repoFullName,
                 trigger = trigger.name,
@@ -511,7 +511,7 @@ class SyncOrchestrator(
                 lastErrorMessage = result.summary,
             ),
         )
-        dao.insertSyncLog(
+        recordSyncLog(
             SyncLogEntity(
                 vaultName = vault.repoFullName,
                 trigger = trigger.name,
@@ -531,7 +531,14 @@ class SyncOrchestrator(
         )
     }
 
+    private suspend fun recordSyncLog(log: SyncLogEntity) {
+        dao.insertSyncLog(log)
+        dao.pruneSyncLogs(MAX_SYNC_LOGS)
+    }
+
     companion object {
+        private const val MAX_SYNC_LOGS = 500
+
         fun isGitAuthFailureOutput(text: String): Boolean {
             if (text.isBlank()) return false
             return text.contains("Authentication failed", ignoreCase = true) ||
