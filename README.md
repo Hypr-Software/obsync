@@ -6,7 +6,7 @@
 
 **Obsidian Sync for Android. Fixed.**
 
-Battery-conscious monochrome GitHub vault sync for Obsidian, built on native Git binaries and instant focus detection
+Obsidian Sync, built on native Git binaries anz zero background activity.
 
 [![License](https://img.shields.io/badge/license-CC%20BY--NC--ND%204.0-lightgrey)](LICENSE)
 [![Android](<https://img.shields.io/badge/Android-7.0%2B%20(API%2024)-3ddc84?logo=android&logoColor=white>)](https://developer.android.com)
@@ -32,18 +32,25 @@ just install           # build and install it on a connected device
 
 Or open the project folder in Android Studio and run the `app` configuration on a device or emulator (API 24+, `arm64-v8a` or `x86_64`).
 
+## Distributions
+
+Two product flavors share the same `applicationId` and code base, and are built as signed `release` artifacts:
+
+- **Play (`play`)** — full features: Firebase GitHub OAuth, App Check, Google Credential Manager and Better Stack telemetry. `just play` produces `app-play-release.aab` for the Play Console / internal track; it reads `BETTER_STACK_*` from `.env` or CI secrets.
+- **GitHub (`github`)** — de-Googled APK for GitHub Releases: no Firebase dependencies or `google-services.json`, PAT-only sign-in, and Better Stack telemetry disabled (`TelemetrySecrets` compiles to empty strings, so no token is read or shipped). `just github` produces `app-github-release.apk`.
+
+Each distribution has its own signing key: Play uses the `upload` alias (`KEYSTORE_PATH` / `STORE_PASSWORD` / `KEY_PASSWORD`, or `.signing/release.keystore` locally), while the GitHub APK uses an isolated `github` alias (`GITHUB_KEYSTORE_PATH` / `GITHUB_STORE_PASSWORD` / `GITHUB_KEY_PASSWORD`, or `.signing/github.keystore`). Keep the GitHub key stable so installed APKs can be updated in place.
+
 ## Feature Highlights
 
-- ⚡ **Native Git, no reimplementation**: a real `git` binary and its shared libraries are bundled for `arm64-v8a` and `x86_64` in `jniLibs` and executed as a subprocess with a bundled CA bundle, so pull, commit and push behave exactly like Git.
+- ⚡ **Native Git**: a real `git` binary and its shared libraries are bundled for `arm64-v8a` and `x86_64` in `jniLibs` and executed as a subprocess with a bundled CA bundle, so pull, commit and push behave exactly like Git.
 - 🔋 **Zero background polling**: no periodic or ETag jobs are scheduled. An `AccessibilityService` detects when Obsidian gains focus, loses it, goes home, or the screen turns off and unlocks, and syncs only on those transitions.
 - 🔄 **Pull on open, push on leave**: opening Obsidian pulls updates from GitHub; leaving it debounces, commits and pushes your vault. Conflicts are resolved automatically with conflict copies or through the in-app diff resolver.
 - 🗂️ **Vault maintenance**: pending changes, ahead/behind counts, `.gitignore` presets, sync history and GitHub session renewal live in slide-over sub-pages and drawer cards.
-- 🎨 **Strict monochrome Compose UI**: Material 3 dark palette, Space Grotesk / Inter / JetBrains Mono type scale, an OpenGL ASCII stream hero shader with modes for uncloned, idle, pull, push and stopped, and a spring-driven slide-to-clone control.
-- 🔊 **Tactile feedback**: a bundled set of eleven sound cues (`clasp`, `unclasp`, `rocker`, `nudge`, `uplink`, `downlink`, …) paired with haptics, each toggleable in settings.
-- 🐙 **Two ways to sign in**: Firebase GitHub OAuth (GitHub App installations) gated by Firebase App Check with Play Integrity in release builds, or a fine-grained Personal Access Token that never touches Firebase.
+- 🔊 **Taptic Engine**: Haptics feedbacks and beautifully crafted sound effects.
 - 🛰️ **Sync pill overlay**: a singleton accessibility overlay reports syncing, synced, offline, warning and error states on top of other apps.
 - 🔐 **Tokens encrypted at rest**: GitHub tokens are sealed with Android Keystore AES-256-GCM, passed to Git through `GIT_CONFIG_*` environment variables instead of the command line and redacted from Git output.
-- 🧹 **Scrubbed telemetry**: Better Stack ingestion passes every message through `PrivacyScrubber` (tokens, auth headers, emails and storage paths are masked), and crash reports are queued locally until uploaded.
+- 🧹 **Telemetry**: in the Play flavor, Better Stack ingestion passes every message through `PrivacyScrubber` (tokens, auth headers, emails and storage paths are masked), and crash reports are queued locally until uploaded. The GitHub flavor disables telemetry and ships without Firebase.
 - 💾 **Local-first state**: Room stores vaults, sync history and the telemetry queue; DataStore holds settings; WorkManager runs immediate sync requests.
 
 ## How sync works
@@ -61,7 +68,7 @@ Or open the project folder in Android Studio and run the `app` configuration on 
 │   ├── src
 │   │   ├── main
 │   │   │   ├── java/com/example
-│   │   │   │   ├── auth                  # Firebase GitHub OAuth + App Check gate
+│   │   │   │   ├── auth                  # auth interfaces + shared helpers
 │   │   │   │   ├── data
 │   │   │   │   │   ├── github            # GitHub REST API + repository
 │   │   │   │   │   ├── local             # Room database, DAOs, entities
@@ -69,7 +76,7 @@ Or open the project folder in Android Studio and run the `app` configuration on 
 │   │   │   │   ├── feedback              # Haptics + sound cue engine
 │   │   │   │   ├── git                   # Git binary manager, engine, maintenance
 │   │   │   │   ├── service               # Accessibility watcher + pill overlay
-│   │   │   │   ├── sync                  # Orchestrator, Obsidian watcher, workers
+│   │   │   │   ├── sync                  # Orchestrator, Obsidian watcher, scheduler
 │   │   │   │   ├── telemetry             # Crash reporter + Better Stack upload
 │   │   │   │   ├── ui
 │   │   │   │   │   ├── components        # Drawer, sheets, onboarding steps, cards
@@ -79,8 +86,15 @@ Or open the project folder in Android Studio and run the `app` configuration on 
 │   │   │   │   └── ObsyncApplication.kt
 │   │   │   ├── jniLibs                   # Bundled arm64-v8a / x86_64 Git binaries
 │   │   │   └── res                       # Launcher icons, fonts, cues, XML config
-│   │   └── test                          # JUnit + Robolectric unit tests
+│   │   ├── play                          # Firebase auth, App Check, telemetry secrets, google-services.json
+│   │   ├── playDebug                     # Debug App Check provider
+│   │   ├── playRelease                   # Play Integrity App Check provider
+│   │   ├── github                        # No-op auth/App Check + empty telemetry secrets
+│   │   ├── test                          # Shared JUnit + Robolectric + Roborazzi tests
+│   │   ├── testPlay                      # Play-only tests
+│   │   └── androidTest                   # Instrumented tests
 │   └── build.gradle.kts
+├── .github                               # CI, staging and production workflows + version script
 ├── gradle/libs.versions.toml
 ├── .editorconfig
 ├── .env.example
@@ -97,45 +111,78 @@ Or open the project folder in Android Studio and run the `app` configuration on 
 
 | Variable                                   | Purpose                                                                                                        |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `BETTER_STACK_HOST` / `BETTER_STACK_TOKEN` | Better Stack HTTP log ingestion endpoint and source token                                                      |
+| `BETTER_STACK_HOST` / `BETTER_STACK_TOKEN` | Play flavor only: Better Stack HTTP log ingestion endpoint and source token                                    |
 | `GITHUB_APP_SLUG`                          | GitHub App slug used to open single-repository installation (defaults to `obsisync` in `app/build.gradle.kts`) |
 | `FIREBASE_APPCHECK_DEBUG_TOKEN`            | Debug-only App Check token registered in Firebase Console                                                      |
 
-Firebase Authentication, App Check and the OAuth redirect deep link are configured in `app/google-services.json` and `app/src/main/AndroidManifest.xml` for the application ID `com.aistudio.obsync.vxqmkz`.
+Firebase Authentication, App Check and the OAuth redirect deep link are configured in `app/src/play/google-services.json` and `app/src/main/AndroidManifest.xml` for the application ID `com.aistudio.obsync.vxqmkz`. Only the `play` flavor includes `google-services.json` and the Firebase dependencies. When `.env` is absent the Secrets plugin falls back to `.env.example` placeholders, which keeps telemetry disabled.
 
 ## Development
 
-`justfile` wraps the Gradle tasks with JDK 21 / Android SDK defaults and bootstraps a local release key under `.signing/` when no signing environment variables are set:
+`justfile` wraps the Gradle tasks with JDK 21 / Android SDK defaults and bootstraps a local key per distribution under `.signing/` when the signing environment variables are unset:
 
 | Command        | What it does                                               |
 | -------------- | ---------------------------------------------------------- |
 | `just fmt`     | Format Kotlin sources with ktlint                          |
-| `just lint`    | ktlint style check + Android Lint on the debug variant     |
-| `just test`    | JVM unit tests                                             |
+| `just lint`    | ktlint style check + Android Lint on both debug flavors    |
+| `just test`    | JVM unit tests + Roborazzi screenshot verification         |
 | `just check`   | lint + tests (default)                                     |
-| `just dev`     | Build the debug APK                                        |
-| `just prod`    | Build the signed, minified release APK                     |
+| `just dev`     | Build the Play debug APK                                   |
+| `just github`  | Build the signed, minified GitHub release APK              |
+| `just play`    | Build the signed, minified Play release AAB                |
+| `just prod`    | Build both release artifacts                               |
 | `just install` | Build the debug APK and install it on the connected device |
 | `just clean`   | Remove Gradle build output                                 |
 
-Formatting and style come from ktlint (`intellij_idea` code style in `.editorconfig`; Compose functions are exempt from naming). Every recipe is a plain Gradle task, so Android Studio, CI and agents use the same entry points:
+Formatting and style come from ktlint (`intellij_idea` code style in `.editorconfig`; Compose functions are exempt from naming). Every recipe is a plain Gradle task, so Android Studio, CI and agents use the same entry points. Tasks are flavor-qualified; unflavored names such as `lintDebug`, `testDebugUnitTest` or `assembleRelease` do not exist:
 
 ```bash
 ./gradlew :app:ktlintCheck
-./gradlew :app:lintDebug
-./gradlew :app:testDebugUnitTest
-./gradlew :app:assembleDebug
-./gradlew :app:assembleRelease
+./gradlew :app:lintPlayDebug :app:lintGithubDebug
+./gradlew :app:testPlayDebugUnitTest -Proborazzi.test.verify=true
+./gradlew :app:assemblePlayDebug
+./gradlew :app:assembleGithubRelease
+./gradlew :app:bundlePlayRelease
+```
+
+Instrumented tests run on Gradle Managed Devices (`pixel2Api36` and `pixel2Api24`, Play debug):
+
+```bash
+./gradlew :app:pixel2Api36PlayDebugAndroidTest :app:pixel2Api24PlayDebugAndroidTest \
+  -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
 ```
 
 Unit tests cover App Check gating, vault maintenance/conflict parsing, sync behavior, pill toasts, tactile feedback and the telemetry pipeline.
+
+## CI and releases
+
+The version is single-sourced in `appVersionName` in `app/build.gradle.kts`; `versionCode` is derived as `MAJOR * 10000 + MINOR * 100 + PATCH`, so every release must bump the version. `.github/scripts/resolve-version.sh` derives `RELEASE_TAG=v<version>` and the previous release tag. When `RELEASE_TAG` is set, the Gradle build fails at configuration time if it does not match `appVersionName` or if the derived `versionCode` is not greater than `PREVIOUS_TAG`.
+
+- **`ci.yml`** — pull requests and pushes to branches other than `main`/`staging`: `ktlintCheck`, Android Lint for both debug flavors, and Play debug unit tests with Roborazzi verification. No device tests or release builds, so it stays fast.
+- **`staging.yml`** (push to `staging`, the pre-release branch) — verifies format/lint/unit tests for both flavors, runs instrumented tests on API 36 and API 24 with cached emulator images, then builds:
+  - the signed GitHub release APK **without** `.env` (no telemetry/Firebase) and DEX-scans it to fail if the Better Stack token or `com/google/firebase` classes leaked in;
+  - the signed Play release AAB with `BETTER_STACK_*` written to `.env` from secrets.
+
+  A version that already has a tag pointing at a different commit is rejected, so a staging push with an unbumped version fails. On success the Play AAB is uploaded to the Play `internal` track (`status: completed`) with its mapping file, and a GitHub release is created (or updated) as a **draft prerelease** with auto-generated notes and the GitHub APK attached.
+
+- **`production.yml`** (push to `main`, after merging `staging`) — if the version's tag already exists from staging, the existing GitHub release is promoted with `--draft=false --prerelease=false --latest`; otherwise a draft release is created as a fallback. Play production promotion is manual in the Play Console for now.
+
+Required repository secrets:
+
+- `RELEASE_KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_PASSWORD` — Play upload keystore (base64) and its `upload` alias passwords.
+- `GITHUB_KEYSTORE_BASE64`, `GITHUB_STORE_PASSWORD`, `GITHUB_KEY_PASSWORD` — GitHub APK keystore (base64) and its `github` alias passwords.
+- `PLAY_SERVICE_ACCOUNT_JSON` — Google Play service account JSON with release permissions.
+- `BETTER_STACK_HOST`, `BETTER_STACK_TOKEN` — written to `.env` only for the Play build; the GitHub build never sees them.
+
+Workflow triggers set `contents: write` for `GITHUB_TOKEN` so staging/production can create and edit releases. Only CI creates `v*` tags; for direct-to-production Play uploads, a version must first have shipped through an earlier track.
 
 ## Security
 
 - **Token storage**: GitHub tokens are encrypted with an AES-256-GCM key held in Android Keystore (`CryptoHelper`).
 - **Token handling**: credentials reach Git through `GIT_CONFIG_KEY_*` / `GIT_CONFIG_VALUE_*` environment variables, never argv, and are stripped from captured stdout/stderr and logs.
-- **App Check gate**: Firebase-backed GitHub sign-in is fail-closed behind Play Integrity attestation in release builds; PAT sign-in remains completely independent of Firebase.
-- **Telemetry**: every captured string is scrubbed for GitHub tokens, authorization headers, embedded URL credentials, emails and storage paths before upload.
+- **App Check gate**: Firebase-backed GitHub sign-in is fail-closed behind Play Integrity attestation in the Play flavor's release builds; PAT sign-in remains completely independent of Firebase. The GitHub flavor compiles no Firebase code, so Firebase OAuth is unavailable and only PAT sign-in works.
+- **Telemetry**: in the Play flavor, every captured string is scrubbed for GitHub tokens, authorization headers, embedded URL credentials, emails and storage paths before upload. The GitHub flavor's `TelemetrySecrets` compiles to empty strings and CI scans the APK DEX to confirm the token and Firebase classes are absent.
+- **Signing isolation**: the GitHub APK is signed with its own `github` key, separate from the Play upload key.
 
 ## Contributing
 
