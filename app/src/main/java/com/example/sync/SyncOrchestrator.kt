@@ -177,8 +177,8 @@ class SyncOrchestrator(
         )
 
         val deviceLabel = Build.MODEL?.takeIf { it.isNotBlank() } ?: "Android"
-        val authorName = settings.githubDisplayName.ifBlank { settings.githubUsername }
-        val authorEmail = settings.githubEmail.ifBlank { "${settings.githubUsername}@users.noreply.github.com" }
+        val authorName = settings.authorName
+        val authorEmail = settings.authorEmail
         var lastPhase = SyncPhase.CHECKING
         val syncStartMs = System.currentTimeMillis()
         val networkType = NetworkMonitor.networkTypeLabel(context)
@@ -445,8 +445,8 @@ class SyncOrchestrator(
                         performSync(trigger = SyncTrigger.REMOTE_UPDATE, showPillToast = showPillToast)
                         true
                     } else {
-                        val authorName = settings.githubDisplayName.ifBlank { settings.githubUsername }
-                        val authorEmail = settings.githubEmail.ifBlank { "${settings.githubUsername}@users.noreply.github.com" }
+                        val authorName = settings.authorName
+                        val authorEmail = settings.authorEmail
                         gitEngine.fetchRemoteTrackingRef(
                             vault = vault,
                             token = settings.accessToken,

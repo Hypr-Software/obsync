@@ -46,6 +46,8 @@ data class ObsyncSettings(
     val authExpired: Boolean = false,
 ) {
     val isSignedIn: Boolean get() = accessToken.isNotBlank() && githubUsername.isNotBlank()
+    val authorName: String get() = githubDisplayName.ifBlank { githubUsername }
+    val authorEmail: String get() = githubEmail.ifBlank { "$githubUsername@users.noreply.github.com" }
 }
 
 class ObsyncPreferences(private val context: Context) {

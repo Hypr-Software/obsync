@@ -984,8 +984,8 @@ class ObsyncViewModel(application: Application) : AndroidViewModel(application) 
                     ),
                 )
                 container.syncOrchestrator.setExternalPhase(SyncPhase.PULL)
-                val authorName = settings.githubDisplayName.ifBlank { settings.githubUsername }
-                val authorEmail = settings.githubEmail.ifBlank { "${settings.githubUsername}@users.noreply.github.com" }
+                val authorName = settings.authorName
+                val authorEmail = settings.authorEmail
 
                 val result = try {
                     container.gitEngine.cloneRepository(
