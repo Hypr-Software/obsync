@@ -5,7 +5,6 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -36,15 +35,8 @@ data class ObsyncSettings(
     val masterEnabled: Boolean = false,
     val watcherEnabled: Boolean = true,
     val obsidianPackageName: String = "md.obsidian",
-    val debounceSeconds: Int = 4,
     val commitMessageTemplate: String = "vault sync: {timestamp} ({device})",
-    val periodicSyncEnabled: Boolean = false,
-    val periodicIntervalMinutes: Long = 60L,
-    val wifiOnly: Boolean = true,
-    val requireBatteryNotLow: Boolean = true,
-    val requireCharging: Boolean = false,
     val customGitBinaryPath: String = "",
-    val pillToastEnabled: Boolean = true,
     val remoteCommitEtag: String = "",
     val lastRemoteCheckTimestamp: Long = 0L,
     val onboardingCompleted: Boolean = false,
@@ -71,13 +63,7 @@ class ObsyncPreferences(private val context: Context) {
         val MASTER_ENABLED = booleanPreferencesKey("master_enabled")
         val WATCHER_ENABLED = booleanPreferencesKey("watcher_enabled")
         val OBSIDIAN_PACKAGE = stringPreferencesKey("obsidian_package")
-        val DEBOUNCE_SECONDS = intPreferencesKey("debounce_seconds")
         val COMMIT_TEMPLATE = stringPreferencesKey("commit_template")
-        val PERIODIC_SYNC_ENABLED = booleanPreferencesKey("periodic_sync_enabled")
-        val PERIODIC_INTERVAL_MINUTES = longPreferencesKey("periodic_interval_minutes")
-        val WIFI_ONLY = booleanPreferencesKey("wifi_only")
-        val REQUIRE_BATTERY_NOT_LOW = booleanPreferencesKey("require_battery_not_low")
-        val REQUIRE_CHARGING = booleanPreferencesKey("require_charging")
         val CUSTOM_GIT_BINARY_PATH = stringPreferencesKey("custom_git_binary_path")
         val REMOTE_COMMIT_ETAG = stringPreferencesKey("remote_commit_etag")
         val LAST_REMOTE_CHECK_TIMESTAMP = longPreferencesKey("last_remote_check_timestamp")
@@ -108,16 +94,9 @@ class ObsyncPreferences(private val context: Context) {
             masterEnabled = prefs[Keys.MASTER_ENABLED] ?: false,
             watcherEnabled = prefs[Keys.WATCHER_ENABLED] ?: true,
             obsidianPackageName = prefs[Keys.OBSIDIAN_PACKAGE] ?: "md.obsidian",
-            debounceSeconds = prefs[Keys.DEBOUNCE_SECONDS] ?: 4,
             commitMessageTemplate = prefs[Keys.COMMIT_TEMPLATE]
                 ?: "vault sync: {timestamp} ({device})",
-            periodicSyncEnabled = prefs[Keys.PERIODIC_SYNC_ENABLED] ?: false,
-            periodicIntervalMinutes = prefs[Keys.PERIODIC_INTERVAL_MINUTES] ?: 60L,
-            wifiOnly = prefs[Keys.WIFI_ONLY] ?: true,
-            requireBatteryNotLow = prefs[Keys.REQUIRE_BATTERY_NOT_LOW] ?: true,
-            requireCharging = prefs[Keys.REQUIRE_CHARGING] ?: false,
             customGitBinaryPath = prefs[Keys.CUSTOM_GIT_BINARY_PATH].orEmpty(),
-            pillToastEnabled = true,
             remoteCommitEtag = prefs[Keys.REMOTE_COMMIT_ETAG].orEmpty(),
             lastRemoteCheckTimestamp = prefs[Keys.LAST_REMOTE_CHECK_TIMESTAMP] ?: 0L,
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
@@ -190,40 +169,6 @@ class ObsyncPreferences(private val context: Context) {
 
     suspend fun setWatcherEnabled(enabled: Boolean) {
         context.obsyncDataStore.edit { it[Keys.WATCHER_ENABLED] = enabled }
-    }
-
-    suspend fun setObsidianPackageName(packageName: String) {
-        val clean = packageName.trim().ifBlank { "md.obsidian" }
-        context.obsyncDataStore.edit { it[Keys.OBSIDIAN_PACKAGE] = clean }
-    }
-
-    suspend fun setDebounceSeconds(seconds: Int) {
-        context.obsyncDataStore.edit { it[Keys.DEBOUNCE_SECONDS] = seconds.coerceIn(1, 30) }
-    }
-
-    suspend fun setCommitMessageTemplate(template: String) {
-        val clean = template.trim().ifBlank { "vault sync: {timestamp} ({device})" }
-        context.obsyncDataStore.edit { it[Keys.COMMIT_TEMPLATE] = clean }
-    }
-
-    suspend fun updatePeriodicSync(
-        enabled: Boolean,
-        intervalMinutes: Long,
-        wifiOnly: Boolean,
-        requireBatteryNotLow: Boolean,
-        requireCharging: Boolean,
-    ) {
-        context.obsyncDataStore.edit { prefs ->
-            prefs[Keys.PERIODIC_SYNC_ENABLED] = enabled
-            prefs[Keys.PERIODIC_INTERVAL_MINUTES] = intervalMinutes.coerceAtLeast(15L)
-            prefs[Keys.WIFI_ONLY] = wifiOnly
-            prefs[Keys.REQUIRE_BATTERY_NOT_LOW] = requireBatteryNotLow
-            prefs[Keys.REQUIRE_CHARGING] = requireCharging
-        }
-    }
-
-    suspend fun setCustomGitBinaryPath(path: String) {
-        context.obsyncDataStore.edit { it[Keys.CUSTOM_GIT_BINARY_PATH] = path.trim() }
     }
 
     suspend fun updateRemoteCheck(etag: String?, timestamp: Long) {

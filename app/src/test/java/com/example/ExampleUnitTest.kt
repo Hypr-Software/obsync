@@ -86,10 +86,6 @@ class ExampleUnitTest {
         val settings = ObsyncSettings()
         assertFalse(settings.isSignedIn)
         assertFalse(settings.masterEnabled)
-        assertTrue(settings.pillToastEnabled)
-        assertFalse(settings.periodicSyncEnabled)
-        assertTrue(settings.wifiOnly)
-        assertTrue(settings.requireBatteryNotLow)
         assertEquals("md.obsidian", settings.obsidianPackageName)
 
         val signedIn = settings.copy(

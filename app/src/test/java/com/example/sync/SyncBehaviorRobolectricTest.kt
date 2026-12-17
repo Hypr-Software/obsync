@@ -185,7 +185,6 @@ class SyncBehaviorRobolectricTest {
         val settings = ObsyncSettings(
             masterEnabled = true,
             watcherEnabled = true,
-            periodicSyncEnabled = true,
         )
         SyncScheduler.updateAllSchedules(context, settings)
 
