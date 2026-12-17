@@ -30,6 +30,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
 
+internal fun SyncTrigger.initialSyncingMessage(): String = when (this) {
+    SyncTrigger.OBSIDIAN_EXIT, SyncTrigger.MANUAL_PUSH -> "Saving changes..."
+    else -> "Checking for updates"
+}
+
 class SyncOrchestrator(
     private val context: Context,
     private val dao: ObsyncDao,
@@ -149,10 +154,7 @@ class SyncOrchestrator(
             return@withLock offlineResult
         }
 
-        val initialToastMessage = when (trigger) {
-            SyncTrigger.OBSIDIAN_EXIT, SyncTrigger.MANUAL_PUSH -> "Saving changes..."
-            else -> "Checking for updates"
-        }
+        val initialToastMessage = trigger.initialSyncingMessage()
         if (showPillToast) {
             PillToastBus.emit(
                 context = context,

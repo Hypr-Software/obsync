@@ -482,10 +482,7 @@ class ObsidianWatcherCoordinator(
     }
 
     private fun emitInitialSyncingPillLocked(trigger: SyncTrigger) {
-        val message = when (trigger) {
-            SyncTrigger.OBSIDIAN_EXIT, SyncTrigger.MANUAL_PUSH -> "Saving changes..."
-            else -> "Checking for updates"
-        }
+        val message = trigger.initialSyncingMessage()
         PillToastBus.emit(
             context = context,
             message = message,
