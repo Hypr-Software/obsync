@@ -103,6 +103,20 @@ android {
     getByName("androidTest").assets.srcDir("$projectDir/schemas")
   }
   testOptions {
+    managedDevices {
+      localDevices {
+        create("pixel2Api36") {
+          device = "Pixel 2"
+          apiLevel = 36
+          systemImageSource = "google_apis"
+        }
+        create("pixel2Api24") {
+          device = "Pixel 2"
+          apiLevel = 24
+          systemImageSource = "google_apis"
+        }
+      }
+    }
     unitTests {
       isIncludeAndroidResources = true
       all {
