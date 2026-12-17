@@ -35,9 +35,6 @@ data class SyncLogEntity(
     val durationMs: Long = 0L,
     val timestamp: Long = System.currentTimeMillis(),
 ) {
-    val triggerEnum: SyncTrigger
-        get() = runCatching { SyncTrigger.valueOf(trigger) }.getOrDefault(SyncTrigger.MANUAL_SYNC)
-
     val outcomeEnum: SyncOutcome
         get() = runCatching { SyncOutcome.valueOf(outcome) }.getOrDefault(SyncOutcome.FAILED)
 

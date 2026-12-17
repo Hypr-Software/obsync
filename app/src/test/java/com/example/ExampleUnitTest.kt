@@ -75,7 +75,6 @@ class ExampleUnitTest {
             conflictFilesCsv = "Daily/Note.sync-conflict-20261212-235000.md|Inbox.sync-conflict-20261212-235000.md",
         )
 
-        assertEquals(SyncTrigger.OBSIDIAN_OPEN, log.triggerEnum)
         assertEquals(SyncOutcome.CONFLICT_RESOLVED, log.outcomeEnum)
         assertEquals(2, log.conflictFiles.size)
         assertEquals("Daily/Note.sync-conflict-20261212-235000.md", log.conflictFiles[0])

@@ -27,7 +27,6 @@ val Zinc400 = Color(0xFFA1A1AA)
 // Obsidian Active & Stop Accents
 val ObsidianPurple = Color(0xFF5227FF)
 val ObsidianLavender = Color(0xFFB6C4FF)
-val EmberDark = Color(0xFF2A0402)
 val EmberMuted = Color(0xFF8D706F)
 
 // Semantic State Colors ONLY (Error / Success / Warning)

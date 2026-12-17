@@ -65,16 +65,6 @@ object StoragePathResolver {
         return if (candidate.exists()) candidate else null
     }
 
-    fun isDirectoryWritable(path: String): Boolean {
-        val dir = File(path)
-        if (!dir.exists() && !dir.mkdirs()) return false
-        return dir.isDirectory && dir.canWrite()
-    }
-
-    /**
-     * Returns true if [path] points directly to external storage root or a plain top-level
-     * Android folder (e.g., Download, Downloads, Documents, DCIM) rather than a subfolder inside it.
-     */
     fun isProtectedPlainFolder(path: String): Boolean {
         val clean = path.trim().trimEnd('/')
         if (clean.isEmpty()) return true

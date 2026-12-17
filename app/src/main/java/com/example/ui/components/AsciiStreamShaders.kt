@@ -1,11 +1,9 @@
 package com.example.ui.components
 
 import kotlin.math.PI
-import kotlin.math.atan2
 import kotlin.math.cbrt
 import kotlin.math.cos
 import kotlin.math.exp
-import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min

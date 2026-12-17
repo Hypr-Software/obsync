@@ -6,7 +6,6 @@ import com.squareup.moshi.JsonClass
 @JsonClass(generateAdapter = true)
 data class GitHubOwnerDto(
     @Json(name = "login") val login: String,
-    @Json(name = "avatar_url") val avatarUrl: String? = null,
 )
 
 @JsonClass(generateAdapter = true)
@@ -34,31 +33,25 @@ data class GitHubRepoDto(
     @Json(name = "clone_url") val cloneUrl: String,
     @Json(name = "default_branch") val defaultBranch: String = "main",
     @Json(name = "description") val description: String? = null,
-    @Json(name = "updated_at") val updatedAt: String? = null,
-    @Json(name = "size") val sizeKb: Long = 0L,
     @Json(name = "permissions") val permissions: GitHubRepoPermissionsDto? = null,
 )
 
 @JsonClass(generateAdapter = true)
 data class GitHubInstallationDto(
     @Json(name = "id") val id: Long,
-    @Json(name = "app_id") val appId: Long = 0L,
     @Json(name = "app_slug") val appSlug: String = "",
     @Json(name = "repository_selection") val repositorySelection: String = "selected",
     @Json(name = "html_url") val htmlUrl: String = "",
-    @Json(name = "account") val account: GitHubOwnerDto? = null,
     @Json(name = "permissions") val permissions: Map<String, String> = emptyMap(),
 )
 
 @JsonClass(generateAdapter = true)
 data class UserInstallationsResponse(
-    @Json(name = "total_count") val totalCount: Int = 0,
     @Json(name = "installations") val installations: List<GitHubInstallationDto> = emptyList(),
 )
 
 @JsonClass(generateAdapter = true)
 data class InstallationRepositoriesResponse(
-    @Json(name = "total_count") val totalCount: Int = 0,
     @Json(name = "repositories") val repositories: List<GitHubRepoDto> = emptyList(),
 )
 
