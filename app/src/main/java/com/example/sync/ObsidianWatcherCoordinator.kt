@@ -17,6 +17,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Process-wide singleton coordinating Obsidian open/quit/home/app-switch/screen-off/unlock detection.
@@ -156,7 +157,7 @@ class ObsidianWatcherCoordinator(
         }
     }
 
-    private fun handleWindowPackageLocked(pkg: String, now: Long) {
+    private suspend fun handleWindowPackageLocked(pkg: String, now: Long) {
         val isObsidian = pkg == targetPackage
         if (isObsidian) {
             wasObsidianActiveBeforeScreenOff = false
@@ -323,7 +324,7 @@ class ObsidianWatcherCoordinator(
         }
     }
 
-    private fun handleOtherPackageFocusedLocked(pkg: String, now: Long) {
+    private suspend fun handleOtherPackageFocusedLocked(pkg: String, now: Long) {
         if (sessionState == SessionState.IDLE) return
 
         val isHome = isHomeLauncherPackage(pkg)
@@ -579,14 +580,18 @@ class ObsidianWatcherCoordinator(
         return keyguardManager?.isKeyguardLocked == true
     }
 
-    private fun isHomeLauncherPackage(pkg: String): Boolean {
+    private suspend fun isHomeLauncherPackage(pkg: String): Boolean {
+        // Fast path: the vast majority of launcher package names contain "launcher", which avoids
+        // a PackageManager binder round-trip on the main thread for every app-switch event.
+        if (pkg.contains("launcher", ignoreCase = true)) return true
+
         val now = System.currentTimeMillis()
         if (cachedLauncherPackages.isEmpty() || now - lastLauncherQueryMs > LAUNCHER_CACHE_TTL_MS) {
+            val queried = withContext(Dispatchers.IO) { queryLauncherPackages() }
+            cachedLauncherPackages = queried
             lastLauncherQueryMs = now
-            cachedLauncherPackages = queryLauncherPackages()
         }
-        return pkg in cachedLauncherPackages ||
-            pkg.contains("launcher", ignoreCase = true)
+        return pkg in cachedLauncherPackages
     }
 
     private fun queryLauncherPackages(): Set<String> {
