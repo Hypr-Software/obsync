@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.browser.customtabs.CustomTabsIntent
 import com.hypr.obsync.BuildConfig
 import com.hypr.obsync.R
+import com.hypr.obsync.config.DistributionConfig
 import com.hypr.obsync.data.github.ExchangeRequest
 import com.hypr.obsync.data.github.GitHubRepository
 import com.hypr.obsync.data.github.OAuthTokenApi
@@ -154,12 +155,13 @@ class DefaultGitHubOAuthManager(
     private val normalizedBaseUrl: String = normalizeOAuthBaseUrl(tokenBaseUrl)
 
     override val isConfigured: Boolean
-        get() = isValidGitHubClientId(normalizedClientId) &&
+        get() = !DistributionConfig.isGitHubDist &&
+            isValidGitHubClientId(normalizedClientId) &&
             isValidOAuthBaseUrl(normalizedBaseUrl) &&
             tokenApi != null
 
     private val tokenApi: OAuthTokenApi? by lazy {
-        if (!isValidOAuthBaseUrl(normalizedBaseUrl)) {
+        if (DistributionConfig.isGitHubDist || !isValidOAuthBaseUrl(normalizedBaseUrl)) {
             return@lazy null
         }
         runCatching {

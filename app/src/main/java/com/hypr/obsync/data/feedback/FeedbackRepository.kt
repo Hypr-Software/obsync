@@ -4,6 +4,7 @@ import android.content.Context
 import com.hypr.obsync.BuildConfig
 import com.hypr.obsync.auth.isValidOAuthBaseUrl
 import com.hypr.obsync.auth.normalizeOAuthBaseUrl
+import com.hypr.obsync.config.DistributionConfig
 import com.hypr.obsync.data.ObsyncNetworkDefaults
 import com.hypr.obsync.security.PlayIntegrityHelper
 import com.squareup.moshi.Moshi
@@ -43,10 +44,10 @@ class DefaultFeedbackRepository(
     private val normalizedBaseUrl: String = normalizeOAuthBaseUrl(baseUrl)
 
     override val isConfigured: Boolean
-        get() = isValidOAuthBaseUrl(normalizedBaseUrl) && api != null
+        get() = !DistributionConfig.isGitHubDist && isValidOAuthBaseUrl(normalizedBaseUrl) && api != null
 
     private val api: FeedbackApi? by lazy {
-        if (!isValidOAuthBaseUrl(normalizedBaseUrl)) {
+        if (DistributionConfig.isGitHubDist || !isValidOAuthBaseUrl(normalizedBaseUrl)) {
             return@lazy null
         }
         runCatching {
