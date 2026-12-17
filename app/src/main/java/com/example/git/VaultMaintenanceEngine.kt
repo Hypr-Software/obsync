@@ -37,11 +37,6 @@ data class GitignorePreset(
     val description: String,
 )
 
-data class PendingChangeItem(
-    val statusCode: String,
-    val relPath: String,
-)
-
 data class AheadBehindCounts(
     val aheadCommits: Int = 0,
     val behindCommits: Int = 0,
@@ -89,22 +84,16 @@ class VaultMaintenanceEngine(
         )
     }
 
-    suspend fun listPendingChanges(repoDir: File, customBinaryPath: String): List<PendingChangeItem> {
-        val gitExec = executor ?: return emptyList()
-        if (!File(repoDir, ".git").exists()) return emptyList()
+    suspend fun countPendingChanges(repoDir: File, customBinaryPath: String): Int {
+        val gitExec = executor ?: return 0
+        if (!File(repoDir, ".git").exists()) return 0
         val res = gitExec.run(
             repoDir,
             listOf("status", "--porcelain"),
             customBinaryPath = customBinaryPath,
         )
-        if (!res.isSuccess) return emptyList()
-        return res.stdout.lines()
-            .filter { it.length >= 4 }
-            .map { line ->
-                val code = line.substring(0, 2).trim().ifBlank { "?" }
-                val path = line.substring(3).trim().removeSurrounding("\"")
-                PendingChangeItem(statusCode = code, relPath = path)
-            }
+        if (!res.isSuccess) return 0
+        return res.stdout.lines().count { it.length >= 4 }
     }
 
     suspend fun readAheadBehindCounts(

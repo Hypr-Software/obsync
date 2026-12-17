@@ -495,7 +495,7 @@ class ObsyncViewModel(
         defaultBranch: String,
         customBinaryPath: String,
     ) {
-        val pending = container.maintenanceEngine.listPendingChanges(repoDir, customBinaryPath)
+        val pending = container.maintenanceEngine.countPendingChanges(repoDir, customBinaryPath)
         val aheadBehind = container.maintenanceEngine.readAheadBehindCounts(
             repoDir = repoDir,
             defaultBranch = defaultBranch,
@@ -505,8 +505,7 @@ class ObsyncViewModel(
         val gitignore = container.maintenanceEngine.readGitignorePatterns(repoDir)
         maintenanceFlow.value = maintenanceFlow.value.copy(
             conflicts = conflicts,
-            pendingChanges = pending,
-            localOutgoingCount = pending.size + aheadBehind.aheadCommits,
+            localOutgoingCount = pending + aheadBehind.aheadCommits,
             remoteIncomingCount = aheadBehind.behindCommits,
             gitignorePatterns = gitignore,
             isConflictSheetVisible = maintenanceFlow.value.isConflictSheetVisible && conflicts.isNotEmpty(),

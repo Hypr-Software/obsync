@@ -9,7 +9,6 @@ import com.example.data.local.VaultSyncStatus
 import com.example.data.prefs.ObsyncSettings
 import com.example.git.ConflictEntry
 import com.example.git.GitBinaryDiagnostic
-import com.example.git.PendingChangeItem
 import com.example.git.StoragePathResolver
 import com.example.git.SyncPhase
 import com.example.ui.components.AsciiStreamMode
@@ -112,7 +111,6 @@ data class VaultMaintenanceUiState(
     val conflicts: List<ConflictEntry> = emptyList(),
     val isConflictSheetVisible: Boolean = false,
     val resolvingConflictPath: String? = null,
-    val pendingChanges: List<PendingChangeItem> = emptyList(),
     val localOutgoingCount: Int = 0,
     val remoteIncomingCount: Int = 0,
     val gitignorePatterns: List<String> = emptyList(),
