@@ -115,7 +115,7 @@ Each distribution has its own signing key: Play uses the `upload` alias (`KEYSTO
 | `GITHUB_APP_SLUG`                          | GitHub App slug used to open single-repository installation (defaults to `obsisync` in `app/build.gradle.kts`) |
 | `FIREBASE_APPCHECK_DEBUG_TOKEN`            | Debug-only App Check token registered in Firebase Console                                                      |
 
-Firebase Authentication, App Check and the OAuth redirect deep link are configured in `app/src/play/google-services.json` and `app/src/main/AndroidManifest.xml` for the application ID `com.aistudio.obsync.vxqmkz`. Only the `play` flavor includes `google-services.json` and the Firebase dependencies. When `.env` is absent the Secrets plugin falls back to `.env.example` placeholders, which keeps telemetry disabled.
+Firebase Authentication, App Check and the OAuth redirect deep link are configured in `app/src/play/google-services.json` and `app/src/main/AndroidManifest.xml` for the application ID `com.aistudio.obsync.vxqmkz`. Only the `play` flavor includes `google-services.json` and the Firebase dependencies. The file embeds the Android API key, so it is gitignored: download it from the Firebase Console into `app/src/play/google-services.json` for local Play builds, or let CI write it from the base64-encoded `GOOGLE_SERVICES_JSON_B64` repository secret. When `.env` is absent the Secrets plugin falls back to `.env.example` placeholders, which keeps telemetry disabled.
 
 ## Development
 

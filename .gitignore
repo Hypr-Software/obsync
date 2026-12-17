@@ -19,6 +19,8 @@ debug.keystore
 *.jks
 .signing/
 .android-preview/
+# Firebase config embeds the Android API key; keep it local and inject it in CI
+google-services.json
 
 # AI Studio local workspace artifacts
 /.aistudio/
