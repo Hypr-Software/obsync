@@ -22,11 +22,12 @@ Battery-conscious monochrome GitHub vault sync for Obsidian, built on native Git
 
 ## Quick start
 
-Requires Android SDK 36.1 and JDK 21 (Gradle 9.3.1 runs through the wrapper).
+Requires Android SDK 36.1, JDK 21 and [`just`](https://just.systems) (Gradle 9.3.1 runs through the wrapper).
 
 ```bash
 cp .env.example .env   # optional: telemetry ingest, GitHub App slug, debug App Check token
-./gradlew installDebug
+just dev               # build the debug APK
+just install           # build and install it on a connected device
 ```
 
 Or open the project folder in Android Studio and run the `app` configuration on a device or emulator (API 24+, `arm64-v8a` or `x86_64`).
@@ -81,9 +82,11 @@ Or open the project folder in Android Studio and run the `app` configuration on 
 │   │   └── test                          # JUnit + Robolectric unit tests
 │   └── build.gradle.kts
 ├── gradle/libs.versions.toml
+├── .editorconfig
 ├── .env.example
 ├── build.gradle.kts
 ├── gradle.properties
+├── justfile
 ├── metadata.json
 └── settings.gradle.kts
 ```
@@ -100,13 +103,29 @@ Or open the project folder in Android Studio and run the `app` configuration on 
 
 Firebase Authentication, App Check and the OAuth redirect deep link are configured in `app/google-services.json` and `app/src/main/AndroidManifest.xml` for the application ID `com.aistudio.obsync.vxqmkz`.
 
-## Checks
+## Development
 
-Before opening a pull request, run the same checks locally:
+`justfile` wraps the Gradle tasks with JDK 21 / Android SDK defaults and bootstraps a local release key under `.signing/` when no signing environment variables are set:
+
+| Command        | What it does                                               |
+| -------------- | ---------------------------------------------------------- |
+| `just fmt`     | Format Kotlin sources with ktlint                          |
+| `just lint`    | ktlint style check + Android Lint on the debug variant     |
+| `just test`    | JVM unit tests                                             |
+| `just check`   | lint + tests (default)                                     |
+| `just dev`     | Build the debug APK                                        |
+| `just prod`    | Build the signed, minified release APK                     |
+| `just install` | Build the debug APK and install it on the connected device |
+| `just clean`   | Remove Gradle build output                                 |
+
+Formatting and style come from ktlint (`intellij_idea` code style in `.editorconfig`; Compose functions are exempt from naming). Every recipe is a plain Gradle task, so Android Studio, CI and agents use the same entry points:
 
 ```bash
-./gradlew testDebugUnitTest
-./gradlew assembleDebug
+./gradlew :app:ktlintCheck
+./gradlew :app:lintDebug
+./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleDebug
+./gradlew :app:assembleRelease
 ```
 
 Unit tests cover App Check gating, vault maintenance/conflict parsing, sync behavior, pill toasts, tactile feedback and the telemetry pipeline.
@@ -120,7 +139,7 @@ Unit tests cover App Check gating, vault maintenance/conflict parsing, sync beha
 
 ## Contributing
 
-Issues and pull requests are welcome. Before opening a pull request, run the checks above.
+Issues and pull requests are welcome. Before opening a pull request, run `just check`.
 
 Keep a pull request focused on one change, and describe the behavior that changed rather than the files you touched. Commits follow the emoji-prefixed convention already used in the history (`✨` feature, `🍱` assets, `📝` docs, `🔧` config, …).
 
