@@ -49,11 +49,29 @@ android {
       keyAlias = "upload"
       keyPassword = System.getenv("KEY_PASSWORD")
     }
+    create("github") {
+      val keystorePath = System.getenv("GITHUB_KEYSTORE_PATH") ?: "$rootDir/my-github-key.jks"
+      storeFile = file(keystorePath)
+      storePassword = System.getenv("GITHUB_STORE_PASSWORD")
+      keyAlias = System.getenv("GITHUB_KEY_ALIAS") ?: "github"
+      keyPassword = System.getenv("GITHUB_KEY_PASSWORD")
+    }
     create("debugConfig") {
       storeFile = file("$rootDir/debug.keystore")
       storePassword = "android"
       keyAlias = "androiddebugkey"
       keyPassword = "android"
+    }
+  }
+
+  flavorDimensions += "distribution"
+  productFlavors {
+    create("play") {
+      dimension = "distribution"
+      isDefault = true
+    }
+    create("github") {
+      dimension = "distribution"
     }
   }
 
@@ -88,6 +106,18 @@ android {
   }
 }
 
+// The GitHub APK release is signed with its own key, isolated from the Play
+// upload key. Only the githubRelease variant overrides the build type default.
+val githubReleaseSigning = android.signingConfigs.getByName("github")
+
+androidComponents {
+  onVariants { variant ->
+    if (variant.name == "githubRelease") {
+      variant.signingConfig?.setConfig(githubReleaseSigning)
+    }
+  }
+}
+
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
 // to match the convention used in Web projects.
 secrets {
@@ -100,7 +130,6 @@ googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.W
 
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
-  implementation(platform(libs.firebase.bom))
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.browser)
   implementation(libs.androidx.compose.material.icons.core)
@@ -120,12 +149,13 @@ dependencies {
   implementation(libs.coil.compose)
   implementation(libs.converter.moshi)
 
-  implementation(libs.firebase.auth)
-  implementation(libs.androidx.credentials)
-  implementation(libs.androidx.credentials.play.services)
-  implementation(libs.googleid)
-  releaseImplementation(libs.firebase.appcheck.playintegrity)
-  debugImplementation(libs.firebase.appcheck.debug)
+  // Firebase auth, App Check and Google Credential Manager only ship in the
+  // Play flavor; the github flavor is PAT-only and de-Googled.
+  "playImplementation"(platform(libs.firebase.bom))
+  "playImplementation"(libs.firebase.auth)
+  "playImplementation"(libs.androidx.credentials)
+  "playImplementation"(libs.androidx.credentials.play.services)
+  "playImplementation"(libs.googleid)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.logging.interceptor)
@@ -147,4 +177,12 @@ dependencies {
   debugImplementation(libs.androidx.compose.ui.tooling)
   "ksp"(libs.androidx.room.compiler)
   "ksp"(libs.moshi.kotlin.codegen)
+}
+
+// Flavor+build-type configurations are created after evaluation by AGP.
+afterEvaluate {
+  dependencies {
+    "playReleaseImplementation"(libs.firebase.appcheck.playintegrity)
+    "playDebugImplementation"(libs.firebase.appcheck.debug)
+  }
 }

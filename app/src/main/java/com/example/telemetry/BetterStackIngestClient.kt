@@ -25,8 +25,8 @@ sealed class IngestResult {
 }
 
 class BetterStackIngestClient(
-    private val hostProvider: () -> String = { BuildConfig.BETTER_STACK_HOST },
-    private val tokenProvider: () -> String = { BuildConfig.BETTER_STACK_TOKEN },
+    private val hostProvider: () -> String = { TelemetrySecrets.HOST },
+    private val tokenProvider: () -> String = { TelemetrySecrets.TOKEN },
     private val okHttpClient: OkHttpClient = defaultHttpClient(),
     private val moshi: Moshi = Moshi.Builder().build(),
 ) {

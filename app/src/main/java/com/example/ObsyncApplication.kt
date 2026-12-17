@@ -2,6 +2,7 @@ package com.example
 
 import android.app.Application
 import com.example.auth.FirebaseGitHubAuthManager
+import com.example.auth.createFirebaseGitHubAuthManager
 import com.example.data.github.GitHubRepository
 import com.example.data.local.ObsyncDatabase
 import com.example.data.prefs.ObsyncPreferences
@@ -32,7 +33,7 @@ class AppContainer(application: Application) {
     val gitEngine = ObsyncGitEngine(gitExecutor)
     val maintenanceEngine = VaultMaintenanceEngine(gitExecutor)
     val gitHubRepository = GitHubRepository(preferences, telemetryClient)
-    val firebaseGitHubAuthManager = FirebaseGitHubAuthManager(application, telemetryClient)
+    val firebaseGitHubAuthManager = createFirebaseGitHubAuthManager(application, telemetryClient)
     val syncOrchestrator = SyncOrchestrator(
         context = application,
         dao = dao,
