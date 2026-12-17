@@ -1,5 +1,39 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 
+// Single source of truth for the app version. Bump `appVersionName` for every
+// release; CI tags it as `v<appVersionName>` and verifies the tag matches.
+// `versionCode` is derived from it: MAJOR * 10000 + MINOR * 100 + PATCH.
+val appVersionName = "1.0.0"
+
+fun semverCode(name: String): Int {
+  val match = Regex("""^(\d+)\.(\d+)\.(\d+)$""").matchEntire(name)
+    ?: throw GradleException("Version must be MAJOR.MINOR.PATCH, got '$name'.")
+  val (major, minor, patch) = match.destructured
+  return major.toInt() * 10000 + minor.toInt() * 100 + patch.toInt()
+}
+
+val appVersionCode = semverCode(appVersionName)
+
+// CI sets RELEASE_TAG (and PREVIOUS_TAG when a previous release exists) so a
+// mismatched tag or a non-increasing version fails the build before packaging.
+providers.environmentVariable("RELEASE_TAG").orNull?.takeIf { it.isNotBlank() }?.let { releaseTag ->
+  val expectedTag = "v$appVersionName"
+  if (releaseTag != expectedTag) {
+    throw GradleException(
+      "RELEASE_TAG '$releaseTag' does not match appVersionName '$appVersionName' (expected '$expectedTag').",
+    )
+  }
+  providers.environmentVariable("PREVIOUS_TAG").orNull?.takeIf { it.isNotBlank() }?.let { previousTag ->
+    val previousName = previousTag.removePrefix("v")
+    val previousCode = semverCode(previousName)
+    if (appVersionCode <= previousCode) {
+      throw GradleException(
+        "versionCode $appVersionCode for '$appVersionName' must be greater than previous release '$previousTag' ($previousCode). Bump appVersionName.",
+      )
+    }
+  }
+}
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
@@ -23,8 +57,8 @@ android {
     applicationId = "com.aistudio.obsync.vxqmkz"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = appVersionCode
+    versionName = appVersionName
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     buildConfigField("String", "GITHUB_APP_SLUG", "\"obsisync\"")
