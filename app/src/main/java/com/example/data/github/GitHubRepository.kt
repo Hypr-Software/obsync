@@ -53,10 +53,43 @@ sealed class RepoValidationResult {
     data class Invalid(val message: String) : RepoValidationResult()
 }
 
-class GitHubRepository(
+interface GitHubRepository {
+    suspend fun completeFirebaseOAuthSignIn(
+        token: String,
+        firebaseUid: String,
+        fallbackEmail: String?,
+        fallbackName: String?,
+        fallbackAvatar: String?,
+    ): Result<GitHubUserDto>
+
+    suspend fun signInWithPat(token: String): Result<GitHubUserDto>
+
+    suspend fun fetchAuthorizedRepositories(
+        token: String,
+        authMethod: AuthMethod,
+    ): AuthorizedReposResult
+
+    suspend fun validateRepository(
+        token: String,
+        repo: GitHubRepoDto,
+        installationContentsPerm: String = "",
+    ): RepoValidationResult
+
+    suspend fun checkRemoteHeadCommit(
+        token: String,
+        owner: String,
+        repo: String,
+        branch: String,
+        cachedEtag: String,
+    ): RemoteCommitCheckResult
+
+    suspend fun signOut()
+}
+
+class DefaultGitHubRepository(
     private val preferences: ObsyncPreferences,
     private val telemetryClient: TelemetryClient? = null,
-) {
+) : GitHubRepository {
     private val moshi = Moshi.Builder().build()
 
     private val okHttpClient = OkHttpClient.Builder()
@@ -77,7 +110,7 @@ class GitHubRepository(
         .build()
         .create(GitHubRestApi::class.java)
 
-    suspend fun completeFirebaseOAuthSignIn(
+    override suspend fun completeFirebaseOAuthSignIn(
         token: String,
         firebaseUid: String,
         fallbackEmail: String?,
@@ -92,7 +125,7 @@ class GitHubRepository(
         fallbackAvatar = fallbackAvatar,
     )
 
-    suspend fun signInWithPat(token: String): Result<GitHubUserDto> {
+    override suspend fun signInWithPat(token: String): Result<GitHubUserDto> {
         val cleanToken = token.trim()
         if (cleanToken.isEmpty()) {
             return Result.failure(IllegalArgumentException("Personal Access Token cannot be empty."))
@@ -165,7 +198,7 @@ class GitHubRepository(
      * Fetches ONLY the repository/repositories authorized on GitHub for this app installation,
      * always verifying via GET /user/installations and GET /user/installations/{id}/repositories.
      */
-    suspend fun fetchAuthorizedRepositories(
+    override suspend fun fetchAuthorizedRepositories(
         token: String,
         authMethod: AuthMethod,
     ): AuthorizedReposResult {
@@ -267,10 +300,10 @@ class GitHubRepository(
         }
     }
 
-    suspend fun validateRepository(
+    override suspend fun validateRepository(
         token: String,
         repo: GitHubRepoDto,
-        installationContentsPerm: String = "",
+        installationContentsPerm: String,
     ): RepoValidationResult {
         return runCatching {
             val repoResponse = restApi.getRepository(
@@ -342,7 +375,7 @@ class GitHubRepository(
         }
     }
 
-    suspend fun checkRemoteHeadCommit(
+    override suspend fun checkRemoteHeadCommit(
         token: String,
         owner: String,
         repo: String,
@@ -380,7 +413,7 @@ class GitHubRepository(
         RemoteCommitCheckResult.Error(err.localizedMessage ?: "Failed checking GitHub updates")
     }
 
-    suspend fun signOut() {
+    override suspend fun signOut() {
         preferences.clearGitHubAuth()
     }
 }

@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.media.AudioManager
 import androidx.test.core.app.ApplicationProvider
+import com.example.data.prefs.DataStoreObsyncPreferences
 import com.example.data.prefs.ObsyncPreferences
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -29,8 +30,8 @@ class TapticSoundEngineRobolectricTest {
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
-        preferences = ObsyncPreferences(context)
-        engine = TapticSoundEngine(context, preferences)
+        preferences = DataStoreObsyncPreferences(context)
+        engine = DefaultTapticSoundEngine(context, preferences)
     }
 
     @Test

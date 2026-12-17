@@ -50,7 +50,47 @@ data class ObsyncSettings(
     val authorEmail: String get() = githubEmail.ifBlank { "$githubUsername@users.noreply.github.com" }
 }
 
-class ObsyncPreferences(private val context: Context) {
+interface ObsyncPreferences {
+    val settingsFlow: Flow<ObsyncSettings>
+
+    suspend fun currentSettings(): ObsyncSettings
+
+    suspend fun saveGitHubAuth(
+        token: String,
+        method: AuthMethod,
+        firebaseUid: String,
+        username: String,
+        displayName: String,
+        email: String,
+        avatarUrl: String,
+    ): Boolean
+
+    suspend fun saveGitHubInstallationMetadata(appSlug: String, manageUrl: String)
+
+    suspend fun setAuthExpired(expired: Boolean)
+
+    suspend fun clearGitHubAuth()
+
+    suspend fun setMasterEnabled(enabled: Boolean)
+
+    suspend fun setWatcherEnabled(enabled: Boolean)
+
+    suspend fun updateRemoteCheck(etag: String?, timestamp: Long)
+
+    suspend fun clearRemoteCheck()
+
+    suspend fun setOnboardingCompleted(completed: Boolean)
+
+    suspend fun setOnboardingInProgress(inProgress: Boolean)
+
+    suspend fun setSoundEffectsEnabled(enabled: Boolean)
+
+    suspend fun setHapticsEnabled(enabled: Boolean)
+
+    suspend fun getOrCreateTelemetryInstallId(): String
+}
+
+class DataStoreObsyncPreferences(private val context: Context) : ObsyncPreferences {
 
     private object Keys {
         val ENCRYPTED_TOKEN = stringPreferencesKey("encrypted_token")
@@ -77,7 +117,7 @@ class ObsyncPreferences(private val context: Context) {
         val TELEMETRY_INSTALL_ID = stringPreferencesKey("telemetry_install_id")
     }
 
-    val settingsFlow: Flow<ObsyncSettings> = context.obsyncDataStore.data.map { prefs ->
+    override val settingsFlow: Flow<ObsyncSettings> = context.obsyncDataStore.data.map { prefs ->
         val encrypted = prefs[Keys.ENCRYPTED_TOKEN].orEmpty()
         val authMethod = runCatching {
             AuthMethod.valueOf(prefs[Keys.AUTH_METHOD] ?: AuthMethod.NONE.name)
@@ -109,9 +149,9 @@ class ObsyncPreferences(private val context: Context) {
         )
     }
 
-    suspend fun currentSettings(): ObsyncSettings = settingsFlow.first()
+    override suspend fun currentSettings(): ObsyncSettings = settingsFlow.first()
 
-    suspend fun saveGitHubAuth(
+    override suspend fun saveGitHubAuth(
         token: String,
         method: AuthMethod,
         firebaseUid: String,
@@ -135,20 +175,20 @@ class ObsyncPreferences(private val context: Context) {
         return true
     }
 
-    suspend fun saveGitHubInstallationMetadata(appSlug: String, manageUrl: String) {
+    override suspend fun saveGitHubInstallationMetadata(appSlug: String, manageUrl: String) {
         context.obsyncDataStore.edit { prefs ->
             if (appSlug.isNotBlank()) prefs[Keys.GITHUB_APP_SLUG] = appSlug.trim()
             if (manageUrl.isNotBlank()) prefs[Keys.INSTALLATION_MANAGE_URL] = manageUrl.trim()
         }
     }
 
-    suspend fun setAuthExpired(expired: Boolean) {
+    override suspend fun setAuthExpired(expired: Boolean) {
         context.obsyncDataStore.edit { prefs ->
             prefs[Keys.AUTH_EXPIRED] = expired
         }
     }
 
-    suspend fun clearGitHubAuth() {
+    override suspend fun clearGitHubAuth() {
         PrivacyScrubber.clearSecrets()
         context.obsyncDataStore.edit { prefs ->
             prefs.remove(Keys.ENCRYPTED_TOKEN)
@@ -165,15 +205,15 @@ class ObsyncPreferences(private val context: Context) {
         }
     }
 
-    suspend fun setMasterEnabled(enabled: Boolean) {
+    override suspend fun setMasterEnabled(enabled: Boolean) {
         context.obsyncDataStore.edit { it[Keys.MASTER_ENABLED] = enabled }
     }
 
-    suspend fun setWatcherEnabled(enabled: Boolean) {
+    override suspend fun setWatcherEnabled(enabled: Boolean) {
         context.obsyncDataStore.edit { it[Keys.WATCHER_ENABLED] = enabled }
     }
 
-    suspend fun updateRemoteCheck(etag: String?, timestamp: Long) {
+    override suspend fun updateRemoteCheck(etag: String?, timestamp: Long) {
         context.obsyncDataStore.edit { prefs ->
             if (!etag.isNullOrBlank()) {
                 prefs[Keys.REMOTE_COMMIT_ETAG] = etag
@@ -182,14 +222,14 @@ class ObsyncPreferences(private val context: Context) {
         }
     }
 
-    suspend fun clearRemoteCheck() {
+    override suspend fun clearRemoteCheck() {
         context.obsyncDataStore.edit { prefs ->
             prefs.remove(Keys.REMOTE_COMMIT_ETAG)
             prefs.remove(Keys.LAST_REMOTE_CHECK_TIMESTAMP)
         }
     }
 
-    suspend fun setOnboardingCompleted(completed: Boolean) {
+    override suspend fun setOnboardingCompleted(completed: Boolean) {
         context.obsyncDataStore.edit { prefs ->
             prefs[Keys.ONBOARDING_COMPLETED] = completed
             if (completed) {
@@ -198,25 +238,25 @@ class ObsyncPreferences(private val context: Context) {
         }
     }
 
-    suspend fun setOnboardingInProgress(inProgress: Boolean) {
+    override suspend fun setOnboardingInProgress(inProgress: Boolean) {
         context.obsyncDataStore.edit { prefs ->
             prefs[Keys.ONBOARDING_IN_PROGRESS] = inProgress
         }
     }
 
-    suspend fun setSoundEffectsEnabled(enabled: Boolean) {
+    override suspend fun setSoundEffectsEnabled(enabled: Boolean) {
         context.obsyncDataStore.edit { prefs ->
             prefs[Keys.SOUND_EFFECTS_ENABLED] = enabled
         }
     }
 
-    suspend fun setHapticsEnabled(enabled: Boolean) {
+    override suspend fun setHapticsEnabled(enabled: Boolean) {
         context.obsyncDataStore.edit { prefs ->
             prefs[Keys.HAPTICS_ENABLED] = enabled
         }
     }
 
-    suspend fun getOrCreateTelemetryInstallId(): String {
+    override suspend fun getOrCreateTelemetryInstallId(): String {
         val existing = context.obsyncDataStore.data.first()[Keys.TELEMETRY_INSTALL_ID]
         if (!existing.isNullOrBlank()) return existing
         val generated = UUID.randomUUID().toString()

@@ -30,12 +30,49 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
 
+interface SyncOrchestrator {
+    val activeSyncPhase: StateFlow<SyncPhase?>
+    val isAuthExpired: StateFlow<Boolean>
+
+    fun setExternalPhase(phase: SyncPhase?)
+
+    fun clearAuthExpired()
+
+    fun markAuthExpired()
+
+    suspend fun performSync(
+        trigger: SyncTrigger,
+        showPillToast: Boolean,
+    ): GitSyncResult
+
+    suspend fun checkRemoteUpdatesAndPullIfNeeded(
+        showPillToast: Boolean,
+        pullIfChanged: Boolean = true,
+    ): Boolean
+
+    suspend fun refreshPendingCount()
+
+    companion object {
+        fun isGitAuthFailureOutput(text: String): Boolean {
+            if (text.isBlank()) return false
+            return text.contains("Authentication failed", ignoreCase = true) ||
+                text.contains("401", ignoreCase = true) ||
+                text.contains("could not read Username", ignoreCase = true) ||
+                text.contains("could not read Password", ignoreCase = true) ||
+                text.contains("Invalid username or", ignoreCase = true) ||
+                text.contains("Bad credentials", ignoreCase = true) ||
+                text.contains("returned error: 403", ignoreCase = true) ||
+                text.contains("Write access to repository not granted", ignoreCase = true)
+        }
+    }
+}
+
 internal fun SyncTrigger.initialSyncingMessage(): String = when (this) {
     SyncTrigger.OBSIDIAN_EXIT, SyncTrigger.MANUAL_PUSH -> "Saving changes..."
     else -> "Checking for updates"
 }
 
-class SyncOrchestrator(
+class DefaultSyncOrchestrator(
     private val context: Context,
     private val dao: ObsyncDao,
     private val preferences: ObsyncPreferences,
@@ -43,14 +80,14 @@ class SyncOrchestrator(
     private val gitHubRepository: GitHubRepository,
     private val tapticEngine: TapticSoundEngine? = null,
     private val telemetryClient: TelemetryClient? = null,
-) {
+) : SyncOrchestrator {
     private val syncMutex = Mutex()
     private val orchestratorScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _activeSyncPhase = MutableStateFlow<SyncPhase?>(null)
-    val activeSyncPhase: StateFlow<SyncPhase?> = _activeSyncPhase.asStateFlow()
+    override val activeSyncPhase: StateFlow<SyncPhase?> = _activeSyncPhase.asStateFlow()
 
     private val _isAuthExpired = MutableStateFlow(false)
-    val isAuthExpired: StateFlow<Boolean> = _isAuthExpired.asStateFlow()
+    override val isAuthExpired: StateFlow<Boolean> = _isAuthExpired.asStateFlow()
 
     init {
         orchestratorScope.launch {
@@ -60,25 +97,25 @@ class SyncOrchestrator(
         }
     }
 
-    fun setExternalPhase(phase: SyncPhase?) {
+    override fun setExternalPhase(phase: SyncPhase?) {
         _activeSyncPhase.value = phase
     }
 
-    fun clearAuthExpired() {
+    override fun clearAuthExpired() {
         _isAuthExpired.value = false
         orchestratorScope.launch {
             runCatching { preferences.setAuthExpired(false) }
         }
     }
 
-    fun markAuthExpired() {
+    override fun markAuthExpired() {
         _isAuthExpired.value = true
         orchestratorScope.launch {
             runCatching { preferences.setAuthExpired(true) }
         }
     }
 
-    suspend fun performSync(
+    override suspend fun performSync(
         trigger: SyncTrigger,
         showPillToast: Boolean,
     ): GitSyncResult = syncMutex.withLock {
@@ -285,7 +322,7 @@ class SyncOrchestrator(
             _activeSyncPhase.value = null
         }
 
-        if (isGitAuthFailureOutput(result.rawOutput) || isGitAuthFailureOutput(result.summary)) {
+        if (SyncOrchestrator.isGitAuthFailureOutput(result.rawOutput) || SyncOrchestrator.isGitAuthFailureOutput(result.summary)) {
             markAuthExpired()
         } else if (result.outcome != SyncOutcome.FAILED) {
             clearAuthExpired()
@@ -398,9 +435,9 @@ class SyncOrchestrator(
         return@withLock result
     }
 
-    suspend fun checkRemoteUpdatesAndPullIfNeeded(
+    override suspend fun checkRemoteUpdatesAndPullIfNeeded(
         showPillToast: Boolean,
-        pullIfChanged: Boolean = true,
+        pullIfChanged: Boolean,
     ): Boolean {
         if (syncMutex.isLocked) return false
         if (!NetworkMonitor.isOnline(context)) return false
@@ -475,7 +512,7 @@ class SyncOrchestrator(
         }
     }
 
-    suspend fun refreshPendingCount() {
+    override suspend fun refreshPendingCount() {
         if (syncMutex.isLocked) return
         val vault = dao.getActiveVault() ?: return
         val settings = preferences.currentSettings()
@@ -538,19 +575,7 @@ class SyncOrchestrator(
         dao.pruneSyncLogs(MAX_SYNC_LOGS)
     }
 
-    companion object {
-        private const val MAX_SYNC_LOGS = 500
-
-        fun isGitAuthFailureOutput(text: String): Boolean {
-            if (text.isBlank()) return false
-            return text.contains("Authentication failed", ignoreCase = true) ||
-                text.contains("401", ignoreCase = true) ||
-                text.contains("could not read Username", ignoreCase = true) ||
-                text.contains("could not read Password", ignoreCase = true) ||
-                text.contains("Invalid username or", ignoreCase = true) ||
-                text.contains("Bad credentials", ignoreCase = true) ||
-                text.contains("returned error: 403", ignoreCase = true) ||
-                text.contains("Write access to repository not granted", ignoreCase = true)
-        }
+    private companion object {
+        const val MAX_SYNC_LOGS = 500
     }
 }

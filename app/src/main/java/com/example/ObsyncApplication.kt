@@ -3,14 +3,20 @@ package com.example
 import android.app.Application
 import com.example.auth.FirebaseGitHubAuthManager
 import com.example.auth.createFirebaseGitHubAuthManager
+import com.example.data.github.DefaultGitHubRepository
 import com.example.data.github.GitHubRepository
+import com.example.data.local.ObsyncDao
 import com.example.data.local.ObsyncDatabase
+import com.example.data.prefs.DataStoreObsyncPreferences
 import com.example.data.prefs.ObsyncPreferences
+import com.example.feedback.DefaultTapticSoundEngine
 import com.example.feedback.TapticSoundEngine
 import com.example.git.GitBinaryManager
 import com.example.git.NativeGitExecutor
 import com.example.git.ObsyncGitEngine
+import com.example.git.ProcessNativeGitExecutor
 import com.example.git.VaultMaintenanceEngine
+import com.example.sync.DefaultSyncOrchestrator
 import com.example.sync.ObsidianWatcherCoordinator
 import com.example.sync.SyncOrchestrator
 import com.example.sync.SyncScheduler
@@ -22,19 +28,36 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-class AppContainer(application: Application) {
-    val preferences = ObsyncPreferences(application)
-    val tapticSoundEngine = TapticSoundEngine(application, preferences)
-    val database = ObsyncDatabase.getInstance(application)
-    val dao = database.obsyncDao()
-    val telemetryClient = TelemetryClient(application, database.telemetryDao())
-    val binaryManager = GitBinaryManager(application)
-    val gitExecutor = NativeGitExecutor(binaryManager, telemetryClient)
-    val gitEngine = ObsyncGitEngine(gitExecutor)
-    val maintenanceEngine = VaultMaintenanceEngine(gitExecutor)
-    val gitHubRepository = GitHubRepository(preferences, telemetryClient)
-    val firebaseGitHubAuthManager = createFirebaseGitHubAuthManager(application, telemetryClient)
-    val syncOrchestrator = SyncOrchestrator(
+interface AppContainer {
+    val preferences: ObsyncPreferences
+    val tapticSoundEngine: TapticSoundEngine
+    val database: ObsyncDatabase
+    val dao: ObsyncDao
+    val telemetryClient: TelemetryClient
+    val binaryManager: GitBinaryManager
+    val gitExecutor: NativeGitExecutor
+    val gitEngine: ObsyncGitEngine
+    val maintenanceEngine: VaultMaintenanceEngine
+    val gitHubRepository: GitHubRepository
+    val firebaseGitHubAuthManager: FirebaseGitHubAuthManager
+    val syncOrchestrator: SyncOrchestrator
+    val obsidianWatcher: ObsidianWatcherCoordinator
+}
+
+class DefaultAppContainer(application: Application) : AppContainer {
+    override val preferences: ObsyncPreferences = DataStoreObsyncPreferences(application)
+    override val tapticSoundEngine: TapticSoundEngine = DefaultTapticSoundEngine(application, preferences)
+    override val database: ObsyncDatabase = ObsyncDatabase.getInstance(application)
+    override val dao: ObsyncDao = database.obsyncDao()
+    override val telemetryClient = TelemetryClient(application, database.telemetryDao())
+    override val binaryManager = GitBinaryManager(application)
+    override val gitExecutor: NativeGitExecutor = ProcessNativeGitExecutor(binaryManager, telemetryClient)
+    override val gitEngine = ObsyncGitEngine(gitExecutor)
+    override val maintenanceEngine = VaultMaintenanceEngine(gitExecutor)
+    override val gitHubRepository: GitHubRepository = DefaultGitHubRepository(preferences, telemetryClient)
+    override val firebaseGitHubAuthManager: FirebaseGitHubAuthManager =
+        createFirebaseGitHubAuthManager(application, telemetryClient)
+    override val syncOrchestrator: SyncOrchestrator = DefaultSyncOrchestrator(
         context = application,
         dao = dao,
         preferences = preferences,
@@ -43,7 +66,7 @@ class AppContainer(application: Application) {
         tapticEngine = tapticSoundEngine,
         telemetryClient = telemetryClient,
     )
-    val obsidianWatcher = ObsidianWatcherCoordinator(
+    override val obsidianWatcher = ObsidianWatcherCoordinator(
         context = application,
         syncOrchestrator = syncOrchestrator,
     )
@@ -58,7 +81,7 @@ class ObsyncApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashReporter.install(this)
-        container = AppContainer(this)
+        container = DefaultAppContainer(this)
         container.telemetryClient.initialize()
         appScope.launch {
             runCatching { container.binaryManager.ensureEnvironmentReady() }

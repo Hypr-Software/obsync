@@ -11,7 +11,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.example.ObsyncApplication
 import com.example.data.local.ObsyncDatabase
-import com.example.data.prefs.ObsyncPreferences
+import com.example.data.prefs.DataStoreObsyncPreferences
 import java.util.concurrent.TimeUnit
 
 class BetterStackUploadWorker(
@@ -22,7 +22,7 @@ class BetterStackUploadWorker(
     override suspend fun doWork(): Result {
         val app = applicationContext as? ObsyncApplication
         val database = app?.container?.database ?: ObsyncDatabase.getInstance(applicationContext)
-        val preferences = app?.container?.preferences ?: ObsyncPreferences(applicationContext)
+        val preferences = app?.container?.preferences ?: DataStoreObsyncPreferences(applicationContext)
         val telemetryDao = database.telemetryDao()
         val ingestClient = BetterStackIngestClient()
 

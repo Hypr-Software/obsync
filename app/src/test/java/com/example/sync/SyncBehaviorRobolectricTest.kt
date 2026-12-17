@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
+import com.example.data.github.DefaultGitHubRepository
 import com.example.data.github.GitHubRepository
 import com.example.data.local.ObsyncDatabase
 import com.example.data.local.SyncOutcome
@@ -18,6 +19,8 @@ import com.example.data.prefs.ObsyncSettings
 import com.example.git.GitBinaryManager
 import com.example.git.NativeGitExecutor
 import com.example.git.ObsyncGitEngine
+import com.example.git.ProcessNativeGitExecutor
+import com.example.testing.FakeObsyncPreferences
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -58,14 +61,14 @@ class SyncBehaviorRobolectricTest {
         db = Room.inMemoryDatabaseBuilder(context, ObsyncDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        preferences = ObsyncPreferences(context)
-        val gitEngine = ObsyncGitEngine(NativeGitExecutor(GitBinaryManager(context)))
-        orchestrator = SyncOrchestrator(
+        preferences = FakeObsyncPreferences()
+        val gitEngine = ObsyncGitEngine(ProcessNativeGitExecutor(GitBinaryManager(context)))
+        orchestrator = DefaultSyncOrchestrator(
             context = context,
             dao = db.obsyncDao(),
             preferences = preferences,
             gitEngine = gitEngine,
-            gitHubRepository = GitHubRepository(preferences),
+            gitHubRepository = DefaultGitHubRepository(preferences),
         )
     }
 

@@ -10,6 +10,7 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.AppContainer
 import com.example.ObsyncApplication
 import com.example.R
 import com.example.auth.GitHubAuthOutcome
@@ -23,8 +24,6 @@ import com.example.data.local.SyncOutcome
 import com.example.data.local.SyncTrigger
 import com.example.data.local.VaultEntity
 import com.example.data.local.VaultSyncStatus
-import com.example.data.prefs.ObsyncPreferences
-import com.example.data.prefs.ObsyncSettings
 import com.example.feedback.FeedbackCue
 import com.example.feedback.TapticSoundEngine
 import com.example.git.ConflictEntry
@@ -50,10 +49,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-class ObsyncViewModel(application: Application) : AndroidViewModel(application) {
+class ObsyncViewModel(
+    application: Application,
+    private val container: AppContainer,
+) : AndroidViewModel(application) {
 
-    private val app = application as ObsyncApplication
-    private val container = app.container
+    constructor(application: Application) : this(
+        application,
+        (application as ObsyncApplication).container,
+    )
+
+    private val app = application
     val tapticEngine: TapticSoundEngine = container.tapticSoundEngine
 
     private val systemStatusFlow = MutableStateFlow(SystemStatusState())

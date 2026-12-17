@@ -21,10 +21,40 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 
-class TapticSoundEngine(
+interface TapticSoundEngine {
+    fun updateSettingsImmediate(
+        soundEnabled: Boolean? = null,
+        hapticsEnabled: Boolean? = null,
+    )
+
+    fun play(
+        cue: FeedbackCue,
+        allowHaptics: Boolean = cue.defaultAllowHaptics,
+    )
+
+    fun playToggle(checked: Boolean)
+
+    fun release()
+
+    companion object {
+        internal const val MASTER_VOLUME_SCALE = 0.70f
+
+        internal fun volumeForCue(cue: FeedbackCue): Float {
+            val baseVolume = when (cue) {
+                FeedbackCue.ROCKER -> 0.85f
+                FeedbackCue.CALLOUT -> 0.92f
+                FeedbackCue.REVEAL -> 0.95f
+                else -> 0.90f
+            }
+            return (baseVolume * MASTER_VOLUME_SCALE).coerceIn(0f, 1f)
+        }
+    }
+}
+
+class DefaultTapticSoundEngine(
     private val context: Context,
     private val preferences: ObsyncPreferences,
-) {
+) : TapticSoundEngine {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     @Volatile
@@ -88,17 +118,17 @@ class TapticSoundEngine(
         }
     }
 
-    fun updateSettingsImmediate(
-        soundEnabled: Boolean? = null,
-        hapticsEnabled: Boolean? = null,
+    override fun updateSettingsImmediate(
+        soundEnabled: Boolean?,
+        hapticsEnabled: Boolean?,
     ) {
         soundEnabled?.let { this.soundEffectsEnabled = it }
         hapticsEnabled?.let { this.hapticsEnabled = it }
     }
 
-    fun play(
+    override fun play(
         cue: FeedbackCue,
-        allowHaptics: Boolean = cue.defaultAllowHaptics,
+        allowHaptics: Boolean,
     ) {
         if (cue == FeedbackCue.UNCLASP) {
             stopRevealPlayback()
@@ -129,7 +159,7 @@ class TapticSoundEngine(
         }
     }
 
-    fun playToggle(checked: Boolean) {
+    override fun playToggle(checked: Boolean) {
         play(if (checked) FeedbackCue.CLASP else FeedbackCue.UNCLASP)
     }
 
@@ -147,7 +177,7 @@ class TapticSoundEngine(
     private fun playAudio(cue: FeedbackCue) {
         val soundId = cueToSoundId[cue]
         if (soundId != null && soundId in loadedSoundIds) {
-            val volume = volumeForCue(cue)
+            val volume = TapticSoundEngine.volumeForCue(cue)
             val streamId = soundPool.play(soundId, volume, volume, 1, 0, 1.0f)
             if (streamId != 0) {
                 return
@@ -155,8 +185,6 @@ class TapticSoundEngine(
         }
         playWithMediaPlayer(cue, isReveal = false)
     }
-
-    private fun volumeForCue(cue: FeedbackCue): Float = Companion.volumeForCue(cue)
 
     private fun playWithMediaPlayer(
         cue: FeedbackCue,
@@ -173,7 +201,7 @@ class TapticSoundEngine(
             )
             player.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
             afd.close()
-            val vol = volumeForCue(cue)
+            val vol = TapticSoundEngine.volumeForCue(cue)
             player.setVolume(vol, vol)
             player.setOnCompletionListener { mp ->
                 activePlayers.remove(mp)
@@ -409,27 +437,13 @@ class TapticSoundEngine(
         FeedbackCue.CALLOUT -> longArrayOf(0)
     }
 
-    fun release() {
+    override fun release() {
         runCatching { soundPool.release() }
         activePlayers.toList().forEach { mp ->
             runCatching { mp.release() }
         }
         activePlayers.clear()
         revealPlayer = null
-    }
-
-    companion object {
-        internal const val MASTER_VOLUME_SCALE = 0.70f
-
-        internal fun volumeForCue(cue: FeedbackCue): Float {
-            val baseVolume = when (cue) {
-                FeedbackCue.ROCKER -> 0.85f
-                FeedbackCue.CALLOUT -> 0.92f
-                FeedbackCue.REVEAL -> 0.95f
-                else -> 0.90f
-            }
-            return (baseVolume * MASTER_VOLUME_SCALE).coerceIn(0f, 1f)
-        }
     }
 }
 

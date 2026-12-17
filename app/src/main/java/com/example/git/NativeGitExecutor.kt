@@ -22,10 +22,7 @@ data class GitCommandResult(
         }.trimEnd()
 }
 
-class NativeGitExecutor(
-    private val binaryManager: GitBinaryManager,
-    private val telemetryClient: TelemetryClient? = null,
-) {
+interface NativeGitExecutor {
     suspend fun run(
         workingDir: File?,
         args: List<String>,
@@ -35,6 +32,22 @@ class NativeGitExecutor(
         customBinaryPath: String = "",
         timeoutSeconds: Long = 120L,
         onStderrProgress: ((String) -> Unit)? = null,
+    ): GitCommandResult
+}
+
+class ProcessNativeGitExecutor(
+    private val binaryManager: GitBinaryManager,
+    private val telemetryClient: TelemetryClient? = null,
+) : NativeGitExecutor {
+    override suspend fun run(
+        workingDir: File?,
+        args: List<String>,
+        token: String,
+        authorName: String,
+        authorEmail: String,
+        customBinaryPath: String,
+        timeoutSeconds: Long,
+        onStderrProgress: ((String) -> Unit)?,
     ): GitCommandResult = withContext(Dispatchers.IO) {
         val envInfo = binaryManager.ensureEnvironmentReady()
         val gitBinary = binaryManager.resolveGitExecutable(customBinaryPath)
