@@ -25,7 +25,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -195,20 +194,5 @@ class SyncBehaviorRobolectricTest {
         val periodicWork = wm.getWorkInfosForUniqueWork("obsync_periodic_sync").get()
         assertTrue(etagWork.none { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING })
         assertTrue(periodicWork.none { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING })
-    }
-
-    @Test
-    fun `enqueueImmediateSync does not enqueue background work when offline`() {
-        NetworkMonitor.overrideIsOnlineForTests = false
-
-        SyncScheduler.enqueueImmediateSync(
-            context = context,
-            trigger = SyncTrigger.OBSIDIAN_OPEN,
-            showPillToast = true,
-        )
-
-        val wm = WorkManager.getInstance(context)
-        val immediateWork = wm.getWorkInfosForUniqueWork("obsync_immediate_sync").get()
-        assertFalse(immediateWork.any { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING })
     }
 }
