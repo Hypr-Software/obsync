@@ -7,13 +7,13 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-private val MIGRATION_1_2 = object : Migration(1, 2) {
+internal val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE active_vault ADD COLUMN lastCommitTimestamp INTEGER NOT NULL DEFAULT 0")
     }
 }
 
-private val MIGRATION_2_3 = object : Migration(2, 3) {
+internal val MIGRATION_2_3 = object : Migration(2, 3) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """
@@ -37,7 +37,7 @@ private val MIGRATION_2_3 = object : Migration(2, 3) {
 @Database(
     entities = [VaultEntity::class, SyncLogEntity::class, TelemetryEventEntity::class],
     version = 3,
-    exportSchema = false,
+    exportSchema = true,
 )
 abstract class ObsyncDatabase : RoomDatabase() {
     abstract fun obsyncDao(): ObsyncDao
