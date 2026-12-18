@@ -2,6 +2,7 @@ package com.hypr.obsync.telemetry
 
 import android.os.Build
 import com.hypr.obsync.BuildConfig
+import com.hypr.obsync.config.DistributionConfig
 import com.hypr.obsync.data.local.TelemetryEventEntity
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
@@ -37,6 +38,7 @@ class BetterStackIngestClient(
     private val listAdapter = moshi.adapter<List<Map<String, Any?>>>(listType)
 
     private fun resolveDirectConfig(): Pair<String, String>? {
+        if (DistributionConfig.isGitHubDist) return null
         val host = normalizeHost(hostProvider())
         val token = tokenProvider().trim()
         return if (host.isNotBlank() &&
@@ -51,6 +53,7 @@ class BetterStackIngestClient(
     }
 
     private fun resolveProxyUrl(): String? {
+        if (DistributionConfig.isGitHubDist) return null
         val raw = proxyBaseUrlProvider().trim().trim('"', '\'').trim()
         if (raw.isBlank() || raw.contains("DEFAULT_VALUE", ignoreCase = true)) return null
         if (!raw.startsWith("https://", ignoreCase = true)) return null

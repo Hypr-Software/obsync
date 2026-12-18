@@ -10,6 +10,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.hypr.obsync.ObsyncApplication
+import com.hypr.obsync.config.DistributionConfig
 import com.hypr.obsync.data.local.ObsyncDatabase
 import com.hypr.obsync.data.prefs.DataStoreObsyncPreferences
 import java.util.concurrent.TimeUnit
@@ -20,6 +21,9 @@ class BetterStackUploadWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
+        if (DistributionConfig.isGitHubDist) {
+            return Result.success()
+        }
         val app = applicationContext as? ObsyncApplication
         val database = app?.container?.database ?: ObsyncDatabase.getInstance(applicationContext)
         val preferences = app?.container?.preferences ?: DataStoreObsyncPreferences(applicationContext)
@@ -88,6 +92,7 @@ object TelemetryScheduler {
     private const val UNIQUE_UPLOAD_WORK = "obsync_better_stack_upload"
 
     fun enqueueUpload(context: Context) {
+        if (DistributionConfig.isGitHubDist) return
         runCatching {
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
