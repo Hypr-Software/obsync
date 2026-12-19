@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.hypr.obsync.R
+import com.hypr.obsync.config.DistributionConfig
 import com.hypr.obsync.data.github.GitHubRepoDto
 import com.hypr.obsync.data.prefs.AuthMethod
 import com.hypr.obsync.feedback.FeedbackCue
@@ -85,7 +86,9 @@ internal fun ConnectGitHubStepContent(
                         avatarSize = 44.dp,
                         trailingContent = {
                             SemanticStatePill(
-                                label = stringResource(R.string.auth_method_oauth),
+                                label = stringResource(
+                                    if (settings.authMethod == AuthMethod.PAT) R.string.auth_method_pat else R.string.auth_method_oauth,
+                                ),
                                 tone = PillToastTone.SUCCESS,
                             )
                         },
@@ -117,7 +120,10 @@ internal fun ConnectGitHubStepContent(
                 )
             }
 
-            if (!showPatInput) {
+            val oauthEnabled = DistributionConfig.isOAuthEnabled
+            val patVisible = showPatInput || !oauthEnabled
+
+            if (!patVisible) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.large,
@@ -141,7 +147,7 @@ internal fun ConnectGitHubStepContent(
                 }
             }
 
-            AnimatedVisibility(visible = showPatInput) {
+            AnimatedVisibility(visible = patVisible) {
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -155,11 +161,11 @@ internal fun ConnectGitHubStepContent(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(
-                            text = stringResource(R.string.onboarding_pat_title),
+                            text = stringResource(if (oauthEnabled) R.string.onboarding_pat_title else R.string.github_pat_only_title),
                             style = MaterialTheme.typography.titleMedium,
                         )
                         Text(
-                            text = stringResource(R.string.onboarding_pat_desc),
+                            text = stringResource(if (oauthEnabled) R.string.onboarding_pat_desc else R.string.github_pat_only_desc),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -200,21 +206,23 @@ internal fun ConnectGitHubStepContent(
                     showBorder = true,
                     modifier = Modifier.testTag("onboarding_auth_error_banner"),
                     actions = {
-                        OutlinedButton(
-                            onClick = {
-                                if (!authState.isBusy) {
-                                    feedback?.play(FeedbackCue.ROCKER)
-                                    onSignInWithGitHub()
-                                }
-                            },
-                            enabled = !authState.isBusy,
-                            shape = CircleShape,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .testTag("onboarding_retry_auth_button"),
-                        ) {
-                            Text(stringResource(R.string.onboarding_try_again))
+                        if (DistributionConfig.isOAuthEnabled) {
+                            OutlinedButton(
+                                onClick = {
+                                    if (!authState.isBusy) {
+                                        feedback?.play(FeedbackCue.ROCKER)
+                                        onSignInWithGitHub()
+                                    }
+                                },
+                                enabled = !authState.isBusy,
+                                shape = CircleShape,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("onboarding_retry_auth_button"),
+                            ) {
+                                Text(stringResource(R.string.onboarding_try_again))
+                            }
                         }
                     },
                 )
