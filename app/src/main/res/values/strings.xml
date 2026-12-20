@@ -676,4 +676,5 @@
     <!-- Offline / GitHub distribution -->
     <string name="github_pat_only_title">Personal Access Token Sign-In</string>
     <string name="github_pat_only_desc">This offline build connects directly to GitHub with your own token—no middleman backend or telemetry is included.</string>
+    <string name="hero_feedback_open_github">Open GitHub Issues</string>
 </resources>
