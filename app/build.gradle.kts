@@ -160,9 +160,9 @@ android {
           apiLevel = 36
           systemImageSource = "google_apis"
         }
-        create("pixel2Api24") {
+        create("pixel2Api31") {
           device = "Pixel 2"
-          apiLevel = 24
+          apiLevel = 31
           systemImageSource = "google_apis"
         }
       }

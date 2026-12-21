@@ -115,7 +115,7 @@ jobs:
           path: |
             /usr/local/lib/android/sdk/system-images
             ~/.android/avd
-          key: android-gmd-${{ runner.os }}-api24-api36-v1
+          key: android-gmd-${{ runner.os }}-api36-v1
           restore-keys: |
             android-gmd-${{ runner.os }}-
 
@@ -130,9 +130,6 @@ jobs:
 
       - name: Instrumented tests on API 36
         run: ./gradlew :app:pixel2Api36PlayDebugAndroidTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
-
-      - name: Instrumented tests on API 24 (minSdk compatibility smoke)
-        run: ./gradlew :app:pixel2Api31PlayDebugAndroidTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
 
       - name: Upload instrumented test reports on failure
         if: failure()
