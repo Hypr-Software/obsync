@@ -45,16 +45,15 @@ jobs:
             echo "Re-running the release for $RELEASE_TAG on the same commit."
           fi
 
-      - name: Write google-services.json for the Play build
-        env:
-          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+      - name: Write .env for verification
         run: |
           set -euo pipefail
-          if [ -n "${GOOGLE_SERVICES_JSON_B64:-}" ]; then
-            echo "$GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/src/play/google-services.json
-          else
-            echo "::warning::GOOGLE_SERVICES_JSON_B64 is not set; Play builds run without google-services.json."
-          fi
+          cat <<'EOF' > .env
+          GITHUB_OAUTH_CLIENT_ID=""
+          OAUTH_FUNCTION_BASE_URL=""
+          BETTER_STACK_HOST=""
+          BETTER_STACK_TOKEN=""
+          EOF
 
       - name: Ktlint, Android Lint and unit tests
         run: >-
@@ -98,16 +97,15 @@ jobs:
       - name: Resolve version gate
         run: bash .github/scripts/resolve-version.sh
 
-      - name: Write google-services.json for the Play build
-        env:
-          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+      - name: Write .env for device tests
         run: |
           set -euo pipefail
-          if [ -n "${GOOGLE_SERVICES_JSON_B64:-}" ]; then
-            echo "$GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/src/play/google-services.json
-          else
-            echo "::warning::GOOGLE_SERVICES_JSON_B64 is not set; Play builds run without google-services.json."
-          fi
+          cat <<'EOF' > .env
+          GITHUB_OAUTH_CLIENT_ID=""
+          OAUTH_FUNCTION_BASE_URL=""
+          BETTER_STACK_HOST=""
+          BETTER_STACK_TOKEN=""
+          EOF
 
       - name: Cache emulator system images and AVDs
         uses: actions/cache@v6.1.0
