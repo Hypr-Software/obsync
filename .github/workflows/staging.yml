@@ -160,21 +160,34 @@ jobs:
 
       - name: Decode GitHub signing keystore
         env:
-          GITHUB_KEYSTORE_BASE64: ${{ secrets.GITHUB_KEYSTORE_BASE64 }}
+          GITHUB_KEYSTORE_BASE64: ${{ secrets.GH_KEYSTORE_BASE64 }}
         run: echo "$GITHUB_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/github.keystore"
 
-      # No .env is written here on purpose: the github flavor never reads the
-      # Better Stack secrets, and the build falls back to .env.example.
+      # Keep all backend/telemetry keys explicitly blank so no secret or proxy URL
+      # can ever enter the offline GitHub APK while keeping BuildConfig.java valid.
+      - name: Write blank .env for offline GitHub build
+        run: |
+          set -euo pipefail
+          cat <<'EOF' > .env
+          GITHUB_OAUTH_CLIENT_ID=""
+          OAUTH_FUNCTION_BASE_URL=""
+          BETTER_STACK_HOST=""
+          BETTER_STACK_TOKEN=""
+          EOF
+
       - name: Assemble githubRelease
         env:
           GITHUB_KEYSTORE_PATH: ${{ runner.temp }}/github.keystore
-          GITHUB_STORE_PASSWORD: ${{ secrets.GITHUB_STORE_PASSWORD }}
-          GITHUB_KEY_PASSWORD: ${{ secrets.GITHUB_KEY_PASSWORD }}
+          GITHUB_STORE_PASSWORD: ${{ secrets.GH_STORE_PASSWORD }}
+          GITHUB_KEY_PASSWORD: ${{ secrets.GH_KEY_PASSWORD }}
+          PLAY_CLOUD_PROJECT_NUMBER: ""
+          PRIVACY_POLICY_URL: ""
         run: ./gradlew :app:assembleGithubRelease
 
-      - name: Verify the GitHub APK contains no Better Stack token or Firebase
+      - name: Verify the GitHub APK contains no backend, telemetry, Firebase, or Play Integrity
         env:
           BETTER_STACK_TOKEN: ${{ secrets.BETTER_STACK_TOKEN }}
+          OAUTH_FUNCTION_BASE_URL: ${{ secrets.OAUTH_FUNCTION_BASE_URL }}
         run: |
           set -euo pipefail
           apk=app/build/outputs/apk/github/release/app-github-release.apk
@@ -186,11 +199,15 @@ jobs:
             echo "::error::Better Stack token leaked into the GitHub APK"
             exit 1
           fi
-          if grep -a -rq 'com/google/firebase' "$scan_dir"; then
-            echo "::error::Firebase classes leaked into the GitHub APK"
+          if [ -n "${OAUTH_FUNCTION_BASE_URL:-}" ] && grep -a -rqF -- "$OAUTH_FUNCTION_BASE_URL" "$scan_dir"; then
+            echo "::error::OAUTH_FUNCTION_BASE_URL leaked into the GitHub APK"
             exit 1
           fi
-          echo "GitHub APK is free of Better Stack tokens and Firebase classes."
+          if grep -a -rqE 'com/google/firebase|com/google/android/play/core/integrity|cloudfunctions\.net|firebaseapp\.com' "$scan_dir"; then
+            echo "::error::Firebase, Cloud Functions, or Play Integrity references leaked into the GitHub APK"
+            exit 1
+          fi
+          echo "GitHub APK is clean of Firebase, Play Integrity, OAuth proxy, and Better Stack secrets."
 
       - name: Upload GitHub APK
         uses: actions/upload-artifact@v7.0.2
