@@ -242,30 +242,27 @@ jobs:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/play.keystore"
 
-      - name: Write google-services.json for the Play build
-        env:
-          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
-        run: |
-          set -euo pipefail
-          if [ -z "${GOOGLE_SERVICES_JSON_B64:-}" ]; then
-            echo "::error::GOOGLE_SERVICES_JSON_B64 repository secret is not set. Add the base64-encoded app/src/play/google-services.json."
-            exit 1
-          fi
-          echo "$GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/src/play/google-services.json
-
       - name: Write .env for the Play build
         env:
-          BETTER_STACK_HOST: ${{ secrets.BETTER_STACK_HOST }}
-          BETTER_STACK_TOKEN: ${{ secrets.BETTER_STACK_TOKEN }}
+          GITHUB_OAUTH_CLIENT_ID: ${{ secrets.GH_OAUTH_CLIENT_ID }}
+          OAUTH_FUNCTION_BASE_URL: ${{ secrets.OAUTH_FUNCTION_BASE_URL }}
         run: |
           set -euo pipefail
-          printf 'BETTER_STACK_HOST="%s"\nBETTER_STACK_TOKEN="%s"\n' "$BETTER_STACK_HOST" "$BETTER_STACK_TOKEN" > .env
+          if [ -z "${GITHUB_OAUTH_CLIENT_ID:-}" ] || [ -z "${OAUTH_FUNCTION_BASE_URL:-}" ]; then
+            echo "::error::GH_OAUTH_CLIENT_ID and OAUTH_FUNCTION_BASE_URL repository secrets must be set for the Play build."
+            exit 1
+          fi
+          # Better Stack credentials stay server-side in Firebase Functions secrets.
+          printf 'GITHUB_OAUTH_CLIENT_ID="%s"\nOAUTH_FUNCTION_BASE_URL="%s"\nBETTER_STACK_HOST=""\nBETTER_STACK_TOKEN=""\n' \
+            "$GITHUB_OAUTH_CLIENT_ID" "$OAUTH_FUNCTION_BASE_URL" > .env
 
       - name: Bundle playRelease
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/play.keystore
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          PLAY_CLOUD_PROJECT_NUMBER: ${{ secrets.PLAY_CLOUD_PROJECT_NUMBER }}
+          PRIVACY_POLICY_URL: ${{ secrets.PRIVACY_POLICY_URL }}
         run: ./gradlew :app:bundlePlayRelease
 
       - name: Upload Play AAB
