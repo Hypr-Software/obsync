@@ -1332,8 +1332,7 @@ class ObsyncGitEngine(
         return createdCopies
     }
 
-    internal fun buildConflictCopyPath(originalRelPath: String, stamp: String): String =
-        com.hypr.obsync.engine.ConflictFileUtils.buildConflictCopyPath(originalRelPath, stamp)
+    internal fun buildConflictCopyPath(originalRelPath: String, stamp: String): String = com.hypr.obsync.engine.ConflictFileUtils.buildConflictCopyPath(originalRelPath, stamp)
 
     private suspend fun readHeadSha(repoDir: File, customBinaryPath: String): String {
         val res = executor.run(repoDir, listOf("rev-parse", "--short", "HEAD"), customBinaryPath = customBinaryPath)

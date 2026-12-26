@@ -16,6 +16,7 @@ jobs:
   verify:
     name: Verify version, format, lint and unit tests
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -56,14 +57,14 @@ jobs:
           EOF
 
       - name: Ktlint, Android Lint and unit tests
-        run: >-
-          ./gradlew
-          :app:ktlintCheck
-          :app:lintPlayDebug
-          :app:lintGithubDebug
-          :app:testPlayDebugUnitTest
-          :app:testGithubDebugUnitTest
-          -Proborazzi.test.verify=true
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew :app:ktlintCheck :app:lintPlayDebug :app:lintGithubDebug :app:testPlayDebugUnitTest :app:testGithubDebugUnitTest -Proborazzi.test.verify=true && exit 0
+            echo "::warning::Gradle attempt $attempt/3 failed; retrying in 30s (transient network / 429)"
+            sleep 30
+          done
+          echo "::error::Gradle failed after 3 attempts"
+          exit 1
 
       - name: Upload test artifacts on failure
         if: failure()

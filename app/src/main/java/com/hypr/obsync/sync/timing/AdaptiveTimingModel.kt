@@ -203,8 +203,7 @@ object AdaptiveTimingMath {
         return arr
     }
 
-    fun serializeHistogram(histogram: IntArray): String =
-        histogram.joinToString(",")
+    fun serializeHistogram(histogram: IntArray): String = histogram.joinToString(",")
 }
 
 /**

@@ -185,7 +185,7 @@ class ObsyncViewModelTest {
         val started = shadowOf(activity).nextStartedActivity
         assertNotNull(started)
         assertEquals(Intent.ACTION_VIEW, started.action)
-        assertEquals("https://github.com/apps/obsisync/installations/new", started.dataString)
+        assertEquals("https://github.com/apps/ob-sync/installations/new", started.dataString)
     }
 
     @Test

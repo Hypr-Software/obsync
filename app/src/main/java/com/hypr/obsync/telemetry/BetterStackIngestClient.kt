@@ -172,10 +172,9 @@ class BetterStackIngestClient(
             return sdf.format(Date(timestampMs))
         }
 
-        private fun defaultHttpClient(): OkHttpClient =
-            com.hypr.obsync.data.ObsyncNetworkDefaults.okHttpClient.newBuilder()
-                .connectTimeout(15, TimeUnit.SECONDS)
-                .readTimeout(20, TimeUnit.SECONDS)
-                .build()
+        private fun defaultHttpClient(): OkHttpClient = com.hypr.obsync.data.ObsyncNetworkDefaults.okHttpClient.newBuilder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .build()
     }
 }

@@ -69,12 +69,15 @@ data class ObsyncEngineUiState(
     val filteredSnapshots: List<ConflictSnapshotEntity>
         get() = when (snapshotFilter) {
             SnapshotFilter.ALL -> allSnapshots
+
             SnapshotFilter.AUTO -> allSnapshots.filter {
                 it.statusEnum == ConflictResolutionStatus.AUTO_RESOLVED
             }
+
             SnapshotFilter.REVIEWED -> allSnapshots.filter {
                 it.statusEnum == ConflictResolutionStatus.MANUALLY_RESOLVED
             }
+
             SnapshotFilter.UNDONE -> allSnapshots.filter {
                 it.statusEnum == ConflictResolutionStatus.UNDONE
             }
@@ -119,6 +122,7 @@ class ObsyncEngineViewModel(
     ) { arr ->
         @Suppress("UNCHECKED_CAST")
         val all = arr[0] as List<ConflictSnapshotEntity>
+
         @Suppress("UNCHECKED_CAST")
         val pending = arr[1] as List<ConflictSnapshotEntity>
         val settings = arr[2] as ObsyncSettings
@@ -128,6 +132,7 @@ class ObsyncEngineViewModel(
         val applyingCfg = arr[6] as Boolean
         val isWin = arr[7] as Boolean
         val statusMsg = arr[8] as String
+
         @Suppress("UNCHECKED_CAST")
         val hunkSel = arr[9] as Map<Long, Map<Int, HunkChoice>>
 
@@ -371,11 +376,9 @@ class ObsyncEngineViewModel(
     }
 
     companion object {
-        fun factory(application: Application): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    ObsyncEngineViewModel(application) as T
-            }
+        fun factory(application: Application): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = ObsyncEngineViewModel(application) as T
+        }
     }
 }

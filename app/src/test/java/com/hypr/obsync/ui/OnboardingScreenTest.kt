@@ -9,11 +9,13 @@ import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.hypr.obsync.config.DistributionConfig
 import com.hypr.obsync.data.github.GitHubRepoDto
 import com.hypr.obsync.ui.screens.OnboardingScreen
 import com.hypr.obsync.ui.theme.ObsyncTheme
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,6 +51,7 @@ class OnboardingScreenTest {
 
     @Test
     fun `connect github step starts firebase github sign in`() {
+        assumeFalse("OAuth sign-in is disabled in GitHub offline builds", DistributionConfig.isGitHubDist)
         var signIn = 0
         composeRule.setContent {
             OnboardingUnderTest(

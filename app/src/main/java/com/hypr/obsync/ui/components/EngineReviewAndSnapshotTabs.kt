@@ -577,16 +577,19 @@ private fun SnapshotEntryCard(
             ObsyncTheme.semantic.successContainer,
             ObsyncTheme.semantic.success,
         )
+
         ConflictResolutionStatus.NEEDS_REVIEW -> Triple(
             R.string.engine_status_needs_review,
             ObsyncTheme.semantic.warningContainer,
             ObsyncTheme.semantic.warning,
         )
+
         ConflictResolutionStatus.MANUALLY_RESOLVED -> Triple(
             R.string.engine_status_manually_resolved,
             MaterialTheme.colorScheme.surfaceContainerHigh,
             MaterialTheme.colorScheme.onSurface,
         )
+
         ConflictResolutionStatus.UNDONE -> Triple(
             R.string.engine_status_undone,
             ObsyncTheme.semantic.errorContainer,

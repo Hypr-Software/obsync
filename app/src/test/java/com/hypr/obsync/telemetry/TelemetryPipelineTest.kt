@@ -1,5 +1,6 @@
 package com.hypr.obsync.telemetry
 
+import com.hypr.obsync.config.DistributionConfig
 import com.hypr.obsync.data.local.TelemetryEventEntity
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -8,6 +9,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Test
 
 class TelemetryPipelineTest {
@@ -39,6 +41,8 @@ class TelemetryPipelineTest {
 
     @Test
     fun ingestClientBuildsValidBetterStackRequestAndMapsStatuses() {
+        assumeFalse("Telemetry uploads are disabled in GitHub offline builds", DistributionConfig.isGitHubDist)
+
         var capturedUrl = ""
         var capturedAuth = ""
         var capturedBody = ""

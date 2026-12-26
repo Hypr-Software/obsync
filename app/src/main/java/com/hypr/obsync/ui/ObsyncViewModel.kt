@@ -176,10 +176,13 @@ class ObsyncViewModel(
     ) { arr ->
         @Suppress("UNCHECKED_CAST")
         val base = arr[0] as Penta<com.hypr.obsync.data.prefs.ObsyncSettings, VaultEntity?, List<SyncLogEntity>, SystemStatusState, PermissionFeedbackState>
+
         @Suppress("UNCHECKED_CAST")
         val repoUi = arr[1] as Penta<List<GitHubRepoDto>, Boolean, RepoErrorState, String, Boolean>
+
         @Suppress("UNCHECKED_CAST")
         val authClone = arr[2] as Penta<GitHubAuthUiState, GitHubInstallationUiState, RepoValidationState, Boolean, String>
+
         @Suppress("UNCHECKED_CAST")
         val live = arr[3] as Hepta<CloneDraftState, SyncPhase?, Boolean, Boolean, SyncTrigger?, VaultMaintenanceUiState, Boolean>
         val onboarding = arr[4] as OnboardingUiState

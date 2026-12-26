@@ -170,6 +170,10 @@ android {
     unitTests {
       isIncludeAndroidResources = true
       all {
+        // Print each test as it starts/passes/fails so CI logs name the exact test that stalls.
+        it.testLogging {
+          events("started", "passed", "failed", "skipped")
+        }
         val record = providers.gradleProperty("roborazzi.test.record").getOrElse("false")
         val verify = providers.gradleProperty("roborazzi.test.verify").getOrElse("false")
         it.systemProperty("roborazzi.test.record", record)
