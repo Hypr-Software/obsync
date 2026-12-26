@@ -92,6 +92,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.hypr.obsync.R
+import com.hypr.obsync.config.DistributionConfig
 import com.hypr.obsync.data.local.SyncLogEntity
 import com.hypr.obsync.data.local.SyncOutcome
 import com.hypr.obsync.data.prefs.AuthMethod
@@ -812,7 +813,7 @@ fun GitHubAuthRenewalPage(
     onDone: () -> Unit,
     onBack: () -> Unit,
 ) {
-    var showPatInput by rememberSaveable { mutableStateOf(false) }
+    var showPatInput by rememberSaveable { mutableStateOf(!DistributionConfig.isOAuthEnabled) }
     var patToken by rememberSaveable { mutableStateOf("") }
     val settings = uiState.settings
     val authState = uiState.githubAuth
@@ -963,7 +964,7 @@ fun GitHubAuthRenewalPage(
                         onSignInWithGitHub = onSignInWithGitHub,
                         onSignInWithPat = onSignInWithPat,
                         onSignOut = {
-                            showPatInput = false
+                            showPatInput = !DistributionConfig.isOAuthEnabled
                             onSignOut()
                         },
                     )
@@ -1041,7 +1042,7 @@ fun GitHubAuthRenewalPage(
                                 style = MaterialTheme.typography.titleMedium,
                             )
                         }
-                    } else {
+                    } else if (DistributionConfig.isOAuthEnabled) {
                         OutlinedButton(
                             onClick = {
                                 feedback?.play(if (showPatInput) FeedbackCue.UNDO else FeedbackCue.ROCKER)

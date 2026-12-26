@@ -672,4 +672,9 @@
     <string name="about_oss_android">Android &amp; Kotlin: Jetpack Compose, Material 3, Room, DataStore, WorkManager, Navigation Compose, Lifecycle, Kotlin Coroutines, Retrofit, OkHttp, Moshi, Coil, Google Play Integrity, Inter / JetBrains Mono / Space Grotesk fonts.</string>
     <string name="about_oss_source_offer">Corresponding source code for GPL/LGPL components and build instructions are available in the project repository.</string>
     <string name="about_open_link_error">Unable to open link on this device.</string>
+
+    <!-- Offline / GitHub distribution -->
+    <string name="github_pat_only_title">Personal Access Token Sign-In</string>
+    <string name="github_pat_only_desc">This offline build connects directly to GitHub with your own token—no middleman backend or telemetry is included.</string>
+    <string name="hero_feedback_open_github">Open GitHub Issues</string>
 </resources>

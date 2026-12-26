@@ -1222,14 +1222,13 @@ class DefaultSyncOrchestrator(
         return refreshed to retry
     }
 
-    private fun isRetryableAuthFailure(result: GitSyncResult): Boolean =
-        result.outcome == SyncOutcome.FAILED &&
-            (
-                SyncOrchestrator.isGitAuthFailureOutput(result.rawOutput) ||
-                    SyncOrchestrator.isGitAuthFailureOutput(result.summary)
-                ) &&
-            !result.rawOutput.contains("Write access to repository not granted", ignoreCase = true) &&
-            !result.summary.contains("Write access to repository not granted", ignoreCase = true)
+    private fun isRetryableAuthFailure(result: GitSyncResult): Boolean = result.outcome == SyncOutcome.FAILED &&
+        (
+            SyncOrchestrator.isGitAuthFailureOutput(result.rawOutput) ||
+                SyncOrchestrator.isGitAuthFailureOutput(result.summary)
+            ) &&
+        !result.rawOutput.contains("Write access to repository not granted", ignoreCase = true) &&
+        !result.summary.contains("Write access to repository not granted", ignoreCase = true)
 
     private suspend fun recordSyncLog(log: SyncLogEntity) {
         dao.insertSyncLog(log)

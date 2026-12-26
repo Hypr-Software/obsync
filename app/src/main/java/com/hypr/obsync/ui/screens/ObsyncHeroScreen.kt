@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -65,6 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hypr.obsync.R
+import com.hypr.obsync.config.DistributionConfig
 import com.hypr.obsync.data.github.GitHubRepoDto
 import com.hypr.obsync.data.local.VaultSyncStatus
 import com.hypr.obsync.data.prefs.ThemeMode
@@ -94,6 +96,7 @@ import com.hypr.obsync.ui.theme.ObsidianLavender
 import com.hypr.obsync.ui.theme.ObsyncTheme
 import com.hypr.obsync.ui.theme.PaperWhite
 import com.hypr.obsync.ui.theme.Zinc400
+import com.hypr.obsync.util.ExternalIntentLauncher
 
 @Composable
 fun ObsyncHeroScreen(
@@ -256,6 +259,7 @@ fun ObsyncHeroScreen(
         )
     }
     cards += {
+        val context = LocalContext.current
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -263,61 +267,95 @@ fun ObsyncHeroScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .minimumInteractiveComponentSize()
-                    .clickable(
-                        role = Role.Button,
-                        onClick = {
-                            feedback?.play(FeedbackCue.ROCKER)
-                            onOpenSuggestFeature()
-                        },
+            if (DistributionConfig.isGitHubDist) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .minimumInteractiveComponentSize()
+                        .clickable(
+                            role = Role.Button,
+                            onClick = {
+                                feedback?.play(FeedbackCue.ROCKER)
+                                ExternalIntentLauncher.openUrlInCustomTab(
+                                    context,
+                                    DistributionConfig.GITHUB_ISSUES_URL,
+                                ) {}
+                            },
+                        )
+                        .padding(horizontal = 20.dp, vertical = 12.dp)
+                        .testTag("open_github_issues_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.BugReport,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
                     )
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
-                    .testTag("suggest_feature_button"),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Lightbulb,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = stringResource(R.string.hero_suggest_feature),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .minimumInteractiveComponentSize()
-                    .clickable(
-                        role = Role.Button,
-                        onClick = {
-                            feedback?.play(FeedbackCue.ROCKER)
-                            onOpenReportBug()
-                        },
+                    Text(
+                        text = stringResource(R.string.hero_feedback_open_github),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
-                    .testTag("report_bug_button"),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.BugReport,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = stringResource(R.string.hero_report_bug),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                }
+            } else {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .minimumInteractiveComponentSize()
+                        .clickable(
+                            role = Role.Button,
+                            onClick = {
+                                feedback?.play(FeedbackCue.ROCKER)
+                                onOpenSuggestFeature()
+                            },
+                        )
+                        .padding(horizontal = 20.dp, vertical = 12.dp)
+                        .testTag("suggest_feature_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lightbulb,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.hero_suggest_feature),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .minimumInteractiveComponentSize()
+                        .clickable(
+                            role = Role.Button,
+                            onClick = {
+                                feedback?.play(FeedbackCue.ROCKER)
+                                onOpenReportBug()
+                            },
+                        )
+                        .padding(horizontal = 20.dp, vertical = 12.dp)
+                        .testTag("report_bug_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.BugReport,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.hero_report_bug),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,

@@ -35,13 +35,11 @@ object ObsyncConflictEngine {
         }
     }
 
-    fun normalizeLineEndings(text: String): String =
-        text.replace("\r\n", "\n").replace('\r', '\n')
+    fun normalizeLineEndings(text: String): String = text.replace("\r\n", "\n").replace('\r', '\n')
 
-    fun hasRawConflictMarkers(text: String): Boolean =
-        text.lines().any { MARKER_START_REGEX.matches(it) } &&
-            text.lines().any { it.trim() == MARKER_MID } &&
-            text.lines().any { MARKER_END_REGEX.matches(it) }
+    fun hasRawConflictMarkers(text: String): Boolean = text.lines().any { MARKER_START_REGEX.matches(it) } &&
+        text.lines().any { it.trim() == MARKER_MID } &&
+        text.lines().any { MARKER_END_REGEX.matches(it) }
 
     /**
      * Evaluates Base vs. Current (Phone) vs. Incoming (Desktop) state and produces
@@ -193,22 +191,7 @@ object ObsyncConflictEngine {
         val currentText = current.orEmpty()
         val incomingText = incoming.orEmpty()
 
-        // 6. Format / line-ending / trailing-whitespace-only noise
-        val currentRaw = rawCurrent.orEmpty()
-        val incomingRaw = rawIncoming.orEmpty()
-        if (currentRaw != incomingRaw && isWhitespaceOrLineEndingOnly(currentRaw, incomingRaw)) {
-            return ConflictResolutionPlan(
-                conflictType = ConflictType.FORMAT_NOISE,
-                status = ConflictResolutionStatus.AUTO_RESOLVED,
-                strategyLabel = "CRLF / Space Normalized",
-                summary = "Only line endings or trailing whitespace differed. Normalized cleanly to LF.",
-                resolvedContent = normalizeLineEndings(currentRaw),
-                targetPath = input.filePath,
-                requiresUserAttention = false,
-            )
-        }
-
-        // 7. Add / Add (both created same filename independently)
+        // 6. Add / Add (both created same filename independently)
         if (input.isBothAdded || base == null) {
             if (currentText == incomingText) {
                 return ConflictResolutionPlan(
@@ -243,6 +226,21 @@ object ObsyncConflictEngine {
                 ),
                 requiresUserAttention = true,
                 conflictHunkCount = 1,
+            )
+        }
+
+        // 7. Format / line-ending / trailing-whitespace-only noise
+        val currentRaw = rawCurrent.orEmpty()
+        val incomingRaw = rawIncoming.orEmpty()
+        if (currentRaw != incomingRaw && isWhitespaceOrLineEndingOnly(currentRaw, incomingRaw)) {
+            return ConflictResolutionPlan(
+                conflictType = ConflictType.FORMAT_NOISE,
+                status = ConflictResolutionStatus.AUTO_RESOLVED,
+                strategyLabel = "CRLF / Space Normalized",
+                summary = "Only line endings or trailing whitespace differed. Normalized cleanly to LF.",
+                resolvedContent = normalizeLineEndings(currentRaw),
+                targetPath = input.filePath,
+                requiresUserAttention = false,
             )
         }
 
@@ -300,8 +298,11 @@ object ObsyncConflictEngine {
         hunkChoices: Map<Int, HunkChoice> = emptyMap(),
     ): String = when (action) {
         ManualResolutionAction.KEEP_PHONE -> normalizeLineEndings(currentContent)
+
         ManualResolutionAction.KEEP_DESKTOP -> normalizeLineEndings(incomingContent)
+
         ManualResolutionAction.KEEP_BOTH -> mergeBothWithDivider(currentContent, incomingContent)
+
         ManualResolutionAction.APPLY_HUNKS -> {
             if (hunks.isEmpty()) {
                 mergeBothWithDivider(currentContent, incomingContent)
@@ -334,12 +335,17 @@ object ObsyncConflictEngine {
         for (hunk in hunks) {
             when (hunk.type) {
                 ConflictHunkType.COMMON -> out.addAll(hunk.baseLines)
+
                 ConflictHunkType.AUTO_LOCAL -> out.addAll(hunk.localLines)
+
                 ConflictHunkType.AUTO_INCOMING -> out.addAll(hunk.incomingLines)
+
                 ConflictHunkType.CONFLICT -> {
                     when (choices[hunk.id] ?: hunk.selectedChoice) {
                         HunkChoice.PHONE -> out.addAll(hunk.localLines)
+
                         HunkChoice.DESKTOP -> out.addAll(hunk.incomingLines)
+
                         HunkChoice.BOTH_PHONE_FIRST -> {
                             out.addAll(hunk.localLines)
                             if (hunk.localLines.isNotEmpty() && hunk.incomingLines.isNotEmpty()) {
@@ -347,6 +353,7 @@ object ObsyncConflictEngine {
                             }
                             out.addAll(hunk.incomingLines)
                         }
+
                         HunkChoice.BOTH_DESKTOP_FIRST -> {
                             out.addAll(hunk.incomingLines)
                             if (hunk.localLines.isNotEmpty() && hunk.incomingLines.isNotEmpty()) {
@@ -426,8 +433,7 @@ object ObsyncConflictEngine {
         return hunks to foundConflict
     }
 
-    fun buildConflictCopyPath(originalRelPath: String, suffix: String): String =
-        ConflictFileUtils.buildConflictCopyPath(originalRelPath, suffix)
+    fun buildConflictCopyPath(originalRelPath: String, suffix: String): String = ConflictFileUtils.buildConflictCopyPath(originalRelPath, suffix)
 
     private fun isWhitespaceOrLineEndingOnly(a: String, b: String): Boolean {
         val normA = normalizeLineEndings(a).lines().joinToString("\n") { it.trimEnd() }.trimEnd()
@@ -645,6 +651,5 @@ object ObsyncConflictEngine {
         return edits
     }
 
-    private fun splitLinesPreservingEmpty(text: String): List<String> =
-        if (text.isEmpty()) emptyList() else text.split('\n')
+    private fun splitLinesPreservingEmpty(text: String): List<String> = if (text.isEmpty()) emptyList() else text.split('\n')
 }

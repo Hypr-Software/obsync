@@ -51,6 +51,49 @@ android {
   namespace = "com.hypr.obsync"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
+  // Do not remove or modify these signingConfigs. They are necessary for building, installing,
+  // and updating Android apps in AI Studio.
+  signingConfigs {
+    create("release") {
+      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "$rootDir/my-upload-key.jks"
+      storeFile = file(keystorePath)
+      storePassword = System.getenv("STORE_PASSWORD")
+      keyAlias = "upload"
+      keyPassword = System.getenv("KEY_PASSWORD")
+    }
+    create("github") {
+      val keystorePath = System.getenv("GITHUB_KEYSTORE_PATH") ?: "$rootDir/my-github-key.jks"
+      storeFile = file(keystorePath)
+      storePassword = System.getenv("GITHUB_STORE_PASSWORD")
+      keyAlias = System.getenv("GITHUB_KEY_ALIAS") ?: "github"
+      keyPassword = System.getenv("GITHUB_KEY_PASSWORD")
+    }
+    create("debugConfig") {
+      storeFile = file("$rootDir/debug.keystore")
+      storePassword = "android"
+      keyAlias = "androiddebugkey"
+      keyPassword = "android"
+    }
+  }
+
+  flavorDimensions += "distribution"
+  productFlavors {
+    create("play") {
+      dimension = "distribution"
+      buildConfigField("boolean", "IS_GITHUB_DIST", "false")
+    }
+    create("github") {
+      dimension = "distribution"
+      buildConfigField("boolean", "IS_GITHUB_DIST", "true")
+      buildConfigField("String", "GITHUB_OAUTH_CLIENT_ID", "\"\"")
+      buildConfigField("String", "OAUTH_FUNCTION_BASE_URL", "\"\"")
+      buildConfigField("String", "PLAY_CLOUD_PROJECT_NUMBER", "\"\"")
+      buildConfigField("String", "BETTER_STACK_HOST", "\"\"")
+      buildConfigField("String", "BETTER_STACK_TOKEN", "\"\"")
+      signingConfig = signingConfigs.getByName("github")
+    }
+  }
+
   defaultConfig {
     applicationId = "com.hypr.obsync"
     minSdk = 31
@@ -76,31 +119,6 @@ android {
   packaging {
     jniLibs {
       useLegacyPackaging = true
-    }
-  }
-
-  // Do not remove or modify these signingConfigs. They are necessary for building, installing,
-  // and updating Android apps in AI Studio.
-  signingConfigs {
-    create("release") {
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "$rootDir/my-upload-key.jks"
-      storeFile = file(keystorePath)
-      storePassword = System.getenv("STORE_PASSWORD")
-      keyAlias = "upload"
-      keyPassword = System.getenv("KEY_PASSWORD")
-    }
-    create("github") {
-      val keystorePath = System.getenv("GITHUB_KEYSTORE_PATH") ?: "$rootDir/my-github-key.jks"
-      storeFile = file(keystorePath)
-      storePassword = System.getenv("GITHUB_STORE_PASSWORD")
-      keyAlias = System.getenv("GITHUB_KEY_ALIAS") ?: "github"
-      keyPassword = System.getenv("GITHUB_KEY_PASSWORD")
-    }
-    create("debugConfig") {
-      storeFile = file("$rootDir/debug.keystore")
-      storePassword = "android"
-      keyAlias = "androiddebugkey"
-      keyPassword = "android"
     }
   }
 
@@ -142,9 +160,9 @@ android {
           apiLevel = 36
           systemImageSource = "google_apis"
         }
-        create("pixel2Api24") {
+        create("pixel2Api31") {
           device = "Pixel 2"
-          apiLevel = 24
+          apiLevel = 31
           systemImageSource = "google_apis"
         }
       }
@@ -152,6 +170,10 @@ android {
     unitTests {
       isIncludeAndroidResources = true
       all {
+        // Print each test as it starts/passes/fails so CI logs name the exact test that stalls.
+        it.testLogging {
+          events("started", "passed", "failed", "skipped")
+        }
         val record = providers.gradleProperty("roborazzi.test.record").getOrElse("false")
         val verify = providers.gradleProperty("roborazzi.test.verify").getOrElse("false")
         it.systemProperty("roborazzi.test.record", record)
@@ -167,6 +189,30 @@ android {
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true
+  }
+}
+
+// Product-flavor signingConfig is overridden by the build type's signingConfig,
+// so pin the github release variant to the dedicated GitHub signing key.
+androidComponents {
+  onVariants { variant ->
+    if (variant.flavorName == "github") {
+      variant.signingConfig?.setConfig(android.signingConfigs.getByName("github"))
+      // The secrets plugin injects .env entries on the build type, which would
+      // otherwise shadow the github flavor's empty defaults.
+      listOf(
+        "GITHUB_OAUTH_CLIENT_ID",
+        "OAUTH_FUNCTION_BASE_URL",
+        "PLAY_CLOUD_PROJECT_NUMBER",
+        "BETTER_STACK_HOST",
+        "BETTER_STACK_TOKEN",
+      ).forEach { name ->
+        variant.buildConfigFields?.put(
+          name,
+          com.android.build.api.variant.BuildConfigField("String", "\"\"", null),
+        )
+      }
+    }
   }
 }
 
@@ -205,7 +251,6 @@ dependencies {
   implementation(libs.androidx.work.runtime.ktx)
   implementation(libs.coil.compose)
   implementation(libs.converter.moshi)
-  implementation(libs.google.play.integrity)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.kotlinx.serialization.json)
@@ -231,4 +276,5 @@ dependencies {
   debugImplementation(libs.androidx.compose.ui.tooling)
   "ksp"(libs.androidx.room.compiler)
   "ksp"(libs.moshi.kotlin.codegen)
+  "playImplementation"(libs.google.play.integrity)
 }

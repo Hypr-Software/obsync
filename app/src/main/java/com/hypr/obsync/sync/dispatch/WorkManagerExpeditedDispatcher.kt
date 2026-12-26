@@ -15,8 +15,7 @@ class WorkManagerExpeditedDispatcher(
     private val context: Context,
 ) : BackgroundSyncDispatcher {
 
-    override fun userInitiatedStrategyKind(): DispatcherStrategyKind =
-        DispatcherStrategyKind.WORK_MANAGER_EXPEDITED
+    override fun userInitiatedStrategyKind(): DispatcherStrategyKind = DispatcherStrategyKind.WORK_MANAGER_EXPEDITED
 
     override fun dispatchUserInitiatedTransfer(kind: TransferKind): TransferDispatchResult {
         val scheduled = runCatching {

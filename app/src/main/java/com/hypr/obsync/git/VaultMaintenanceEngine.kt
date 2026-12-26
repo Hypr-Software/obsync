@@ -264,8 +264,7 @@ class VaultMaintenanceEngine(
         }
     }
 
-    internal fun parseConflictRelPath(relPath: String): Pair<String, String>? =
-        com.hypr.obsync.engine.ConflictFileUtils.parseConflictRelPath(relPath)
+    internal fun parseConflictRelPath(relPath: String): Pair<String, String>? = com.hypr.obsync.engine.ConflictFileUtils.parseConflictRelPath(relPath)
 
     internal fun computeLineDiff(localText: String, remoteText: String): List<ConflictDiffLine> {
         val localLines = if (localText.isEmpty()) emptyList() else localText.lines()
