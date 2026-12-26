@@ -16,10 +16,10 @@ permissions:
 jobs:
   verify:
     name: Format, lint and unit tests
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: useblacksmith/checkout@v1
         with:
           fetch-depth: 0
 

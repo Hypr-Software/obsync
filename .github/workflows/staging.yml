@@ -15,10 +15,10 @@ permissions:
 jobs:
   verify:
     name: Verify version, format, lint and unit tests
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: useblacksmith/checkout@v1
         with:
           fetch-depth: 0
 
@@ -79,10 +79,10 @@ jobs:
 
   device:
     name: Instrumented tests (Gradle Managed Devices)
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     needs: verify
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: useblacksmith/checkout@v1
         with:
           fetch-depth: 0
 
@@ -140,10 +140,10 @@ jobs:
 
   github-apk:
     name: Build signed GitHub APK (de-Googled, no telemetry)
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     needs: verify
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: useblacksmith/checkout@v1
         with:
           fetch-depth: 0
 
@@ -219,10 +219,10 @@ jobs:
 
   play-bundle:
     name: Build signed Play AAB (full features)
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     needs: verify
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: useblacksmith/checkout@v1
         with:
           fetch-depth: 0
 
@@ -282,10 +282,10 @@ jobs:
 
   publish:
     name: Publish Play internal build and GitHub draft prerelease
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     needs: [verify, device, github-apk, play-bundle]
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: useblacksmith/checkout@v1
         with:
           fetch-depth: 0
 
