@@ -12,6 +12,27 @@ fun semverCode(name: String): Int {
 
 val appVersionCode = semverCode(appVersionName)
 
+// Resolves a build secret for BuildConfig: CI environment variable first, then the
+// local .env file, else empty. Unlike the secrets plugin (which emits an unquoted
+// empty for blank .env values and generates invalid Java), this always returns a
+// bare string so the buildConfigField call below can quote it unconditionally.
+fun buildConfigSecret(name: String): String {
+  System.getenv(name)?.let { return it.trim().trim('"') }
+  val envFile = rootProject.file(".env")
+  if (envFile.exists()) {
+    envFile.useLines { lines ->
+      for (raw in lines) {
+        val line = raw.trim()
+        if (line.isEmpty() || line.startsWith("#")) continue
+        if (line.substringBefore('=').trim() == name) {
+          return line.substringAfter('=').trim().trim('"')
+        }
+      }
+    }
+  }
+  return ""
+}
+
 // CI sets RELEASE_TAG (and PREVIOUS_TAG when a previous release exists) so a
 // mismatched tag or a non-increasing version fails the build before packaging.
 providers.environmentVariable("RELEASE_TAG").orNull?.takeIf { it.isNotBlank() }?.let { releaseTag ->
@@ -107,6 +128,11 @@ android {
     val privacyPolicyUrl = (System.getenv("PRIVACY_POLICY_URL") ?: "").trim().trim('"')
     buildConfigField("String", "PLAY_CLOUD_PROJECT_NUMBER", "\"$playCloudProjectNumber\"")
     buildConfigField("String", "PRIVACY_POLICY_URL", "\"$privacyPolicyUrl\"")
+    // Quoted here (not via the secrets plugin) so blank CI values compile to "".
+    buildConfigField("String", "GITHUB_OAUTH_CLIENT_ID", "\"${buildConfigSecret("GITHUB_OAUTH_CLIENT_ID")}\"")
+    buildConfigField("String", "OAUTH_FUNCTION_BASE_URL", "\"${buildConfigSecret("OAUTH_FUNCTION_BASE_URL")}\"")
+    buildConfigField("String", "BETTER_STACK_HOST", "\"${buildConfigSecret("BETTER_STACK_HOST")}\"")
+    buildConfigField("String", "BETTER_STACK_TOKEN", "\"${buildConfigSecret("BETTER_STACK_TOKEN")}\"")
     ndk {
       abiFilters += listOf("arm64-v8a", "x86_64")
     }
@@ -227,6 +253,12 @@ secrets {
   defaultPropertiesFileName = ".env.example"
   ignoreList.add("PLAY_CLOUD_PROJECT_NUMBER")
   ignoreList.add("PRIVACY_POLICY_URL")
+  // Injected by defaultConfig above via buildConfigSecret(); the plugin would
+  // otherwise override them with unquoted empties for blank .env values.
+  ignoreList.add("GITHUB_OAUTH_CLIENT_ID")
+  ignoreList.add("OAUTH_FUNCTION_BASE_URL")
+  ignoreList.add("BETTER_STACK_HOST")
+  ignoreList.add("BETTER_STACK_TOKEN")
 }
 
 dependencies {
