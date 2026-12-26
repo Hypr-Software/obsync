@@ -14,8 +14,7 @@ enum class FeedbackType(val routeKey: String) {
     ;
 
     companion object {
-        fun fromRouteKey(raw: String): FeedbackType =
-            entries.firstOrNull { it.routeKey.equals(raw, ignoreCase = true) } ?: FEATURE
+        fun fromRouteKey(raw: String): FeedbackType = entries.firstOrNull { it.routeKey.equals(raw, ignoreCase = true) } ?: FEATURE
     }
 }
 

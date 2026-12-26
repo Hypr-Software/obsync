@@ -57,6 +57,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.hypr.obsync.R
+import com.hypr.obsync.config.DistributionConfig
 import com.hypr.obsync.data.github.GitHubRepoDto
 import com.hypr.obsync.data.prefs.AuthMethod
 import com.hypr.obsync.feedback.FeedbackCue
@@ -404,75 +405,89 @@ internal fun GitHubSignInForm(
             GitHubExpiredSessionBanner(username = settings.githubUsername)
         }
 
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+        val oauthEnabled = DistributionConfig.isOAuthEnabled
+        if (oauthEnabled) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
-                Text(
-                    text = stringResource(if (isExpiredSession) R.string.signin_title_refresh else R.string.signin_title_account),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = if (isExpiredSession) {
-                        stringResource(R.string.signin_subtitle_refresh)
-                    } else {
-                        stringResource(R.string.signin_subtitle_account)
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
-                if (showPrimaryButton) {
-                    Button(
-                        onClick = {
-                            feedback?.play(FeedbackCue.ROCKER)
-                            onSignInWithGitHub()
-                        },
-                        enabled = !authState.isBusy,
-                        shape = CircleShape,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 50.dp)
-                            .testTag("github_signin_button"),
-                    ) {
-                        if (authState.isAuthenticating) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary,
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(if (isExpiredSession) R.string.sheet_sign_in_refreshing else R.string.sheet_sign_in_signing))
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(if (isExpiredSession) R.string.signin_title_refresh else R.string.signin_title_account),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = if (isExpiredSession) {
+                            stringResource(R.string.signin_subtitle_refresh)
                         } else {
-                            Icon(
-                                imageVector = Icons.Rounded.OpenInBrowser,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(if (isExpiredSession) R.string.onboarding_refresh_session else R.string.onboarding_continue_github))
+                            stringResource(R.string.signin_subtitle_account)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    if (showPrimaryButton) {
+                        Button(
+                            onClick = {
+                                feedback?.play(FeedbackCue.ROCKER)
+                                onSignInWithGitHub()
+                            },
+                            enabled = !authState.isBusy,
+                            shape = CircleShape,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 50.dp)
+                                .testTag("github_signin_button"),
+                        ) {
+                            if (authState.isAuthenticating) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(if (isExpiredSession) R.string.sheet_sign_in_refreshing else R.string.sheet_sign_in_signing))
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Rounded.OpenInBrowser,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(if (isExpiredSession) R.string.onboarding_refresh_session else R.string.onboarding_continue_github))
+                            }
+                        }
+                    }
+
+                    if (isExpiredSession) {
+                        OutlinedButton(
+                            onClick = onSignOut,
+                            shape = CircleShape,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("switch_github_account_button"),
+                        ) {
+                            Text(stringResource(R.string.sheet_sign_out_switch))
                         }
                     }
                 }
-
-                if (isExpiredSession) {
-                    OutlinedButton(
-                        onClick = onSignOut,
-                        shape = CircleShape,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .testTag("switch_github_account_button"),
-                    ) {
-                        Text(stringResource(R.string.sheet_sign_out_switch))
-                    }
-                }
+            }
+        } else if (isExpiredSession) {
+            OutlinedButton(
+                onClick = onSignOut,
+                shape = CircleShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("switch_github_account_button"),
+            ) {
+                Text(stringResource(R.string.sheet_sign_out_switch))
             }
         }
 
@@ -496,7 +511,9 @@ internal fun GitHubSignInForm(
             )
         }
 
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        if (oauthEnabled) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
 
         PatFallbackSection(
             uiState = uiState,
@@ -510,57 +527,66 @@ internal fun PatFallbackSection(
     uiState: ObsyncUiState,
     onSignInWithPat: (String) -> Unit,
 ) {
-    var showPatFallback by remember { mutableStateOf(false) }
+    val oauthEnabled = DistributionConfig.isOAuthEnabled
+    var showPatFallback by remember { mutableStateOf(!oauthEnabled) }
     var patToken by remember { mutableStateOf("") }
     val feedback = LocalTapticSoundEngine.current
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clip(MaterialTheme.shapes.medium)
-                .clickable {
-                    feedback?.play(FeedbackCue.ROCKER)
-                    showPatFallback = !showPatFallback
-                }
-                .padding(horizontal = 4.dp, vertical = 8.dp)
-                .testTag("toggle_pat_fallback_button"),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        if (oauthEnabled) {
             Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clip(MaterialTheme.shapes.medium)
+                    .clickable {
+                        feedback?.play(FeedbackCue.ROCKER)
+                        showPatFallback = !showPatFallback
+                    }
+                    .padding(horizontal = 4.dp, vertical = 8.dp)
+                    .testTag("toggle_pat_fallback_button"),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Key,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = stringResource(R.string.pat_fallback_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Icon(
-                    imageVector = Icons.Rounded.Key,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    imageVector = if (showPatFallback) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = stringResource(if (showPatFallback) R.string.pat_fallback_hide_icon else R.string.pat_fallback_show_icon),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(
-                    text = stringResource(R.string.pat_fallback_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
-            Icon(
-                imageVector = if (showPatFallback) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                contentDescription = stringResource(if (showPatFallback) R.string.pat_fallback_hide_icon else R.string.pat_fallback_show_icon),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
 
-        AnimatedVisibility(visible = showPatFallback) {
+        AnimatedVisibility(visible = showPatFallback || !oauthEnabled) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp),
+                    .padding(top = if (oauthEnabled) 8.dp else 0.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                if (!oauthEnabled) {
+                    Text(
+                        text = stringResource(R.string.github_pat_only_title),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
                 Text(
-                    text = stringResource(R.string.pat_fallback_desc),
+                    text = stringResource(if (oauthEnabled) R.string.pat_fallback_desc else R.string.github_pat_only_desc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -573,8 +599,8 @@ internal fun PatFallbackSection(
                     onConnectWithPat = { onSignInWithPat(patToken) },
                     inputTestTag = "pat_token_input",
                     buttonTestTag = "pat_connect_button",
-                    useFilledButton = false,
-                    connectLabel = stringResource(R.string.pat_connect_fallback),
+                    useFilledButton = !oauthEnabled,
+                    connectLabel = stringResource(if (oauthEnabled) R.string.pat_connect_fallback else R.string.onboarding_pat_connect),
                 )
             }
         }

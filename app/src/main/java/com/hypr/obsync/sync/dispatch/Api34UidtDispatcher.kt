@@ -21,8 +21,7 @@ class Api34UidtDispatcher(
     private val fallback: WorkManagerExpeditedDispatcher,
 ) : BackgroundSyncDispatcher {
 
-    override fun userInitiatedStrategyKind(): DispatcherStrategyKind =
-        DispatcherStrategyKind.API34_UIDT
+    override fun userInitiatedStrategyKind(): DispatcherStrategyKind = DispatcherStrategyKind.API34_UIDT
 
     override fun dispatchUserInitiatedTransfer(kind: TransferKind): TransferDispatchResult {
         val scheduled = runCatching {

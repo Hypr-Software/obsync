@@ -6,8 +6,6 @@
 
 **Obsidian Sync for Android. Fixed.**
 
-Battery-conscious monochrome GitHub vault sync for Obsidian using native Git binaries and zero background polling.
-
 [![License](https://img.shields.io/badge/license-GPL--2.0--only-lightgrey)](LICENSE)
 [![Android](<https://img.shields.io/badge/Android-12%2B%20(API%2031)-3ddc84?logo=android&logoColor=white>)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7f52ff?logo=kotlin&logoColor=white)](https://kotlinlang.org)
@@ -32,38 +30,6 @@ Battery-conscious monochrome GitHub vault sync for Obsidian using native Git bin
   - Backend Cloud Function proxy (`functions/src/index.ts`) keeps GitHub OAuth secrets, GitHub App private keys, and Better Stack ingest credentials off the client, with `cors: false`, `redirectUri` allowlisting, rate limiting, and **Google Play Integrity** token verification.
   - `HttpLoggingInterceptor` is scoped to debug builds only.
 - **Release optimizations**: R8 minification & resource shrinking, English-only `localeFilters`, lazy DI container startup, curated `baseline-prof.txt` with ProfileInstaller, dark cold-start splash theme, monochrome themed icon layer, and `SourceFile` renaming for Play Console crash deobfuscation.
-
-## Configuration
-
-Copy `.env.example` to `.env` (or configure the matching keys in CI / AI Studio Secrets):
-
-| Variable | Purpose |
-| --- | --- |
-| `GITHUB_OAUTH_CLIENT_ID` | GitHub OAuth / App Client ID |
-| `OAUTH_FUNCTION_BASE_URL` | Deployed Cloud Functions proxy base URL (`/exchange`, `/refresh`, `/feedbacks`, `/bugs-report`, `/telemetry`) |
-| `PLAY_CLOUD_PROJECT_NUMBER` | Google Cloud project number linked to Play Integrity API |
-| `PRIVACY_POLICY_URL` | Optional HTTPS URL opened from the in-app About & Licenses screen |
-| `BETTER_STACK_HOST` / `BETTER_STACK_TOKEN` | Optional direct-ingest fallback only (prefer setting these as **Firebase Functions secrets** instead so no token ships in the APK) |
-
-### Backend Cloud Function Secrets
-
-```bash
-firebase functions:secrets:set GITHUB_OAUTH_CLIENT_ID
-firebase functions:secrets:set GITHUB_OAUTH_CLIENT_SECRET
-firebase functions:secrets:set GITHUB_APP_ID
-firebase functions:secrets:set GITHUB_APP_PRIVATE_KEY
-firebase functions:secrets:set GITHUB_APP_INSTALLATION_ID
-firebase functions:secrets:set GITHUB_ISSUES_REPO
-firebase functions:secrets:set BETTER_STACK_HOST
-firebase functions:secrets:set BETTER_STACK_TOKEN
-firebase functions:secrets:set ENFORCE_PLAY_INTEGRITY   # set "true" once Play-signed build is live
-npm --prefix functions install
-firebase deploy --only functions
-```
-
-### App Links Verification
-
-Host `/.well-known/assetlinks.json` at `https://gen-lang-client-0817493717.firebaseapp.com/.well-known/assetlinks.json` with package `com.hypr.obsync` and your **Play App Signing** SHA-256 fingerprint from Play Console (`Setup → App integrity`).
 
 ## Project Structure
 
@@ -99,4 +65,3 @@ Host `/.well-known/assetlinks.json` at `https://gen-lang-client-0817493717.fireb
 ## License
 
 This project is licensed under the **GNU General Public License v2.0 (`GPL-2.0-only`)**. See [LICENSE](LICENSE).
-Native bundled binaries (`git`, `curl`, `openssl`, `zlib`, `expat`, `libiconv`, `libcharset`, `pcre2`, `libssh2`, `nghttp2`, `nghttp3`, `ngtcp2`) remain under their respective open-source licenses.

@@ -54,15 +54,13 @@ interface BackgroundSyncDispatcher {
         /**
          * Pure selector so JVM unit tests can assert API 31–33 vs API 34+ routing.
          */
-        fun selectUserInitiatedStrategy(sdkInt: Int): DispatcherStrategyKind =
-            if (sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                DispatcherStrategyKind.API34_UIDT
-            } else {
-                DispatcherStrategyKind.WORK_MANAGER_EXPEDITED
-            }
-
-        fun selectBackgroundStrategy(): DispatcherStrategyKind =
+        fun selectUserInitiatedStrategy(sdkInt: Int): DispatcherStrategyKind = if (sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            DispatcherStrategyKind.API34_UIDT
+        } else {
             DispatcherStrategyKind.WORK_MANAGER_EXPEDITED
+        }
+
+        fun selectBackgroundStrategy(): DispatcherStrategyKind = DispatcherStrategyKind.WORK_MANAGER_EXPEDITED
 
         fun create(
             context: Context,
@@ -70,7 +68,10 @@ interface BackgroundSyncDispatcher {
         ): BackgroundSyncDispatcher {
             val wmDispatcher = WorkManagerExpeditedDispatcher(context.applicationContext)
             val userInitiatedStrategy = selectUserInitiatedStrategy(sdkInt)
-            val uidtDispatcher = if (userInitiatedStrategy == DispatcherStrategyKind.API34_UIDT) {
+            val uidtDispatcher = if (
+                userInitiatedStrategy == DispatcherStrategyKind.API34_UIDT &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+            ) {
                 Api34UidtDispatcher(
                     context = context.applicationContext,
                     fallback = wmDispatcher,
@@ -94,8 +95,7 @@ class CompositeBackgroundSyncDispatcher(
 ) : BackgroundSyncDispatcher {
     override fun userInitiatedStrategyKind(): DispatcherStrategyKind = activeUserInitiatedKind
 
-    override fun dispatchUserInitiatedTransfer(kind: TransferKind): TransferDispatchResult =
-        userInitiatedDispatcher.dispatchUserInitiatedTransfer(kind)
+    override fun dispatchUserInitiatedTransfer(kind: TransferKind): TransferDispatchResult = userInitiatedDispatcher.dispatchUserInitiatedTransfer(kind)
 
     override fun dispatchDeferredPush(
         delayMs: Long,

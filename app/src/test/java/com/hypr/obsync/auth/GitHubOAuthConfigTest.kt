@@ -2,6 +2,7 @@ package com.hypr.obsync.auth
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import com.hypr.obsync.config.DistributionConfig
 import com.hypr.obsync.testing.FakeGitHubRepository
 import com.hypr.obsync.testing.FakeObsyncPreferences
 import org.junit.Assert.assertEquals
@@ -90,6 +91,6 @@ class GitHubOAuthConfigTest {
             clientId = " \"Ov23liAbCdEf12345678\" ",
             tokenBaseUrl = "https://us-central1-example.cloudfunctions.net/oauth",
         )
-        assertTrue(validManager.isConfigured)
+        assertEquals(!DistributionConfig.isGitHubDist, validManager.isConfigured)
     }
 }

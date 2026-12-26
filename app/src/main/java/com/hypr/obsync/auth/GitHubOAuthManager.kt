@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.browser.customtabs.CustomTabsIntent
 import com.hypr.obsync.BuildConfig
 import com.hypr.obsync.R
+import com.hypr.obsync.config.DistributionConfig
 import com.hypr.obsync.data.github.ExchangeRequest
 import com.hypr.obsync.data.github.GitHubRepository
 import com.hypr.obsync.data.github.OAuthTokenApi
@@ -37,13 +38,11 @@ const val OAUTH_REDIRECT_URI = "obsync://auth/callback"
 private const val GITHUB_AUTHORIZE_URL = "https://github.com/login/oauth/authorize"
 private const val OAUTH_SCOPE = "repo read:user user:email"
 
-internal fun normalizeOAuthConfigValue(raw: String): String =
-    raw.trim().trim('"', '\'').trim()
+internal fun normalizeOAuthConfigValue(raw: String): String = raw.trim().trim('"', '\'').trim()
 
-internal fun normalizeOAuthBaseUrl(raw: String): String =
-    normalizeOAuthConfigValue(raw).let { trimmed ->
-        if (trimmed.isNotEmpty() && !trimmed.endsWith("/")) "$trimmed/" else trimmed
-    }
+internal fun normalizeOAuthBaseUrl(raw: String): String = normalizeOAuthConfigValue(raw).let { trimmed ->
+    if (trimmed.isNotEmpty() && !trimmed.endsWith("/")) "$trimmed/" else trimmed
+}
 
 internal fun isPlaceholderOAuthConfigValue(raw: String): Boolean {
     val value = normalizeOAuthConfigValue(raw)
@@ -70,13 +69,12 @@ internal fun isValidOAuthBaseUrl(rawUrl: String): Boolean {
         url.none { it.isWhitespace() }
 }
 
-internal fun buildGitHubAuthorizeUri(clientId: String, state: String): Uri =
-    Uri.parse(GITHUB_AUTHORIZE_URL).buildUpon()
-        .appendQueryParameter("client_id", normalizeOAuthConfigValue(clientId))
-        .appendQueryParameter("redirect_uri", OAUTH_REDIRECT_URI)
-        .appendQueryParameter("scope", OAUTH_SCOPE)
-        .appendQueryParameter("state", state)
-        .build()
+internal fun buildGitHubAuthorizeUri(clientId: String, state: String): Uri = Uri.parse(GITHUB_AUTHORIZE_URL).buildUpon()
+    .appendQueryParameter("client_id", normalizeOAuthConfigValue(clientId))
+    .appendQueryParameter("redirect_uri", OAUTH_REDIRECT_URI)
+    .appendQueryParameter("scope", OAUTH_SCOPE)
+    .appendQueryParameter("state", state)
+    .build()
 
 tailrec fun Context?.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -154,12 +152,13 @@ class DefaultGitHubOAuthManager(
     private val normalizedBaseUrl: String = normalizeOAuthBaseUrl(tokenBaseUrl)
 
     override val isConfigured: Boolean
-        get() = isValidGitHubClientId(normalizedClientId) &&
+        get() = !DistributionConfig.isGitHubDist &&
+            isValidGitHubClientId(normalizedClientId) &&
             isValidOAuthBaseUrl(normalizedBaseUrl) &&
             tokenApi != null
 
     private val tokenApi: OAuthTokenApi? by lazy {
-        if (!isValidOAuthBaseUrl(normalizedBaseUrl)) {
+        if (DistributionConfig.isGitHubDist || !isValidOAuthBaseUrl(normalizedBaseUrl)) {
             return@lazy null
         }
         runCatching {
@@ -267,14 +266,11 @@ class DefaultGitHubOAuthManager(
         }
     }
 
-    override suspend fun refreshAccessToken(): Result<String> =
-        refreshAccessTokenInternal(failedAccessToken = null)
+    override suspend fun refreshAccessToken(): Result<String> = refreshAccessTokenInternal(failedAccessToken = null)
 
-    override suspend fun refreshAccessToken(failedAccessToken: String): Result<String> =
-        refreshAccessTokenInternal(failedAccessToken = failedAccessToken)
+    override suspend fun refreshAccessToken(failedAccessToken: String): Result<String> = refreshAccessTokenInternal(failedAccessToken = failedAccessToken)
 
-    private suspend fun refreshAccessTokenInternal(failedAccessToken: String?): Result<String> =
-        // Execute on an app-scoped supervisor so caller cancellation cannot drop a rotated refresh token
+    private suspend fun refreshAccessTokenInternal(failedAccessToken: String?): Result<String> = // Execute on an app-scoped supervisor so caller cancellation cannot drop a rotated refresh token
         // between the GitHub HTTP response and persisting it to encrypted preferences.
         refreshScope.async {
             refreshMutex.withLock {

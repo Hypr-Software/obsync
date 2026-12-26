@@ -280,7 +280,7 @@ class VaultDirtyTracker(
                 FileObserver.MOVED_TO or
                 FileObserver.MOVE_SELF
 
-        private const val WATCH_MASK = RELEVANT_WRITE_MASK or IN_Q_OVERFLOW
+        private const val WATCH_MASK = RELEVANT_WRITE_MASK
 
         fun shouldIgnoreRelativePath(rawRelativePath: String): Boolean {
             val normalized = rawRelativePath.replace('\\', '/').trimStart('/').lowercase()

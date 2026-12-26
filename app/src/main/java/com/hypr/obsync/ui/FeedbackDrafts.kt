@@ -18,11 +18,10 @@ data class FeedbackDraftsState(
         FeedbackType.BUG -> bug
     }
 
-    fun update(type: FeedbackType, transform: (FeedbackDraftState) -> FeedbackDraftState): FeedbackDraftsState =
-        when (type) {
-            FeedbackType.FEATURE -> copy(feature = transform(feature))
-            FeedbackType.BUG -> copy(bug = transform(bug))
-        }
+    fun update(type: FeedbackType, transform: (FeedbackDraftState) -> FeedbackDraftState): FeedbackDraftsState = when (type) {
+        FeedbackType.FEATURE -> copy(feature = transform(feature))
+        FeedbackType.BUG -> copy(bug = transform(bug))
+    }
 
     fun reset(type: FeedbackType): FeedbackDraftsState = when (type) {
         FeedbackType.FEATURE -> copy(feature = FeedbackDraftState(includeDiagnostics = false))

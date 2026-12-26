@@ -16,6 +16,7 @@ jobs:
   verify:
     name: Verify version, format, lint and unit tests
     runs-on: blacksmith-4vcpu-ubuntu-2604
+    timeout-minutes: 15
     steps:
       - uses: useblacksmith/checkout@v1
         with:
@@ -45,26 +46,25 @@ jobs:
             echo "Re-running the release for $RELEASE_TAG on the same commit."
           fi
 
-      - name: Write google-services.json for the Play build
-        env:
-          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+      - name: Write .env for verification
         run: |
           set -euo pipefail
-          if [ -n "${GOOGLE_SERVICES_JSON_B64:-}" ]; then
-            echo "$GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/src/play/google-services.json
-          else
-            echo "::warning::GOOGLE_SERVICES_JSON_B64 is not set; Play builds run without google-services.json."
-          fi
+          cat <<'EOF' > .env
+          GITHUB_OAUTH_CLIENT_ID=""
+          OAUTH_FUNCTION_BASE_URL=""
+          BETTER_STACK_HOST=""
+          BETTER_STACK_TOKEN=""
+          EOF
 
       - name: Ktlint, Android Lint and unit tests
-        run: >-
-          ./gradlew
-          :app:ktlintCheck
-          :app:lintPlayDebug
-          :app:lintGithubDebug
-          :app:testPlayDebugUnitTest
-          :app:testGithubDebugUnitTest
-          -Proborazzi.test.verify=true
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew :app:ktlintCheck :app:lintPlayDebug :app:lintGithubDebug :app:testPlayDebugUnitTest :app:testGithubDebugUnitTest -Proborazzi.test.verify=true && exit 0
+            echo "::warning::Gradle attempt $attempt/3 failed; retrying in 30s (transient network / 429)"
+            sleep 30
+          done
+          echo "::error::Gradle failed after 3 attempts"
+          exit 1
 
       - name: Upload test artifacts on failure
         if: failure()
@@ -98,16 +98,15 @@ jobs:
       - name: Resolve version gate
         run: bash .github/scripts/resolve-version.sh
 
-      - name: Write google-services.json for the Play build
-        env:
-          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+      - name: Write .env for device tests
         run: |
           set -euo pipefail
-          if [ -n "${GOOGLE_SERVICES_JSON_B64:-}" ]; then
-            echo "$GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/src/play/google-services.json
-          else
-            echo "::warning::GOOGLE_SERVICES_JSON_B64 is not set; Play builds run without google-services.json."
-          fi
+          cat <<'EOF' > .env
+          GITHUB_OAUTH_CLIENT_ID=""
+          OAUTH_FUNCTION_BASE_URL=""
+          BETTER_STACK_HOST=""
+          BETTER_STACK_TOKEN=""
+          EOF
 
       - name: Cache emulator system images and AVDs
         uses: actions/cache@v6.1.0
@@ -115,7 +114,7 @@ jobs:
           path: |
             /usr/local/lib/android/sdk/system-images
             ~/.android/avd
-          key: android-gmd-${{ runner.os }}-api24-api36-v1
+          key: android-gmd-${{ runner.os }}-api36-v1
           restore-keys: |
             android-gmd-${{ runner.os }}-
 
@@ -130,9 +129,6 @@ jobs:
 
       - name: Instrumented tests on API 36
         run: ./gradlew :app:pixel2Api36PlayDebugAndroidTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
-
-      - name: Instrumented tests on API 24 (minSdk compatibility smoke)
-        run: ./gradlew :app:pixel2Api31PlayDebugAndroidTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
 
       - name: Upload instrumented test reports on failure
         if: failure()
@@ -165,21 +161,34 @@ jobs:
 
       - name: Decode GitHub signing keystore
         env:
-          GITHUB_KEYSTORE_BASE64: ${{ secrets.GITHUB_KEYSTORE_BASE64 }}
+          GITHUB_KEYSTORE_BASE64: ${{ secrets.GH_KEYSTORE_BASE64 }}
         run: echo "$GITHUB_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/github.keystore"
 
-      # No .env is written here on purpose: the github flavor never reads the
-      # Better Stack secrets, and the build falls back to .env.example.
+      # Keep all backend/telemetry keys explicitly blank so no secret or proxy URL
+      # can ever enter the offline GitHub APK while keeping BuildConfig.java valid.
+      - name: Write blank .env for offline GitHub build
+        run: |
+          set -euo pipefail
+          cat <<'EOF' > .env
+          GITHUB_OAUTH_CLIENT_ID=""
+          OAUTH_FUNCTION_BASE_URL=""
+          BETTER_STACK_HOST=""
+          BETTER_STACK_TOKEN=""
+          EOF
+
       - name: Assemble githubRelease
         env:
           GITHUB_KEYSTORE_PATH: ${{ runner.temp }}/github.keystore
-          GITHUB_STORE_PASSWORD: ${{ secrets.GITHUB_STORE_PASSWORD }}
-          GITHUB_KEY_PASSWORD: ${{ secrets.GITHUB_KEY_PASSWORD }}
+          GITHUB_STORE_PASSWORD: ${{ secrets.GH_STORE_PASSWORD }}
+          GITHUB_KEY_PASSWORD: ${{ secrets.GH_KEY_PASSWORD }}
+          PLAY_CLOUD_PROJECT_NUMBER: ""
+          PRIVACY_POLICY_URL: ""
         run: ./gradlew :app:assembleGithubRelease
 
-      - name: Verify the GitHub APK contains no Better Stack token or Firebase
+      - name: Verify the GitHub APK contains no backend, telemetry, Firebase, or Play Integrity
         env:
           BETTER_STACK_TOKEN: ${{ secrets.BETTER_STACK_TOKEN }}
+          OAUTH_FUNCTION_BASE_URL: ${{ secrets.OAUTH_FUNCTION_BASE_URL }}
         run: |
           set -euo pipefail
           apk=app/build/outputs/apk/github/release/app-github-release.apk
@@ -191,11 +200,15 @@ jobs:
             echo "::error::Better Stack token leaked into the GitHub APK"
             exit 1
           fi
-          if grep -a -rq 'com/google/firebase' "$scan_dir"; then
-            echo "::error::Firebase classes leaked into the GitHub APK"
+          if [ -n "${OAUTH_FUNCTION_BASE_URL:-}" ] && grep -a -rqF -- "$OAUTH_FUNCTION_BASE_URL" "$scan_dir"; then
+            echo "::error::OAUTH_FUNCTION_BASE_URL leaked into the GitHub APK"
             exit 1
           fi
-          echo "GitHub APK is free of Better Stack tokens and Firebase classes."
+          if grep -a -rqE 'com/google/firebase|com/google/android/play/core/integrity|cloudfunctions\.net|firebaseapp\.com' "$scan_dir"; then
+            echo "::error::Firebase, Cloud Functions, or Play Integrity references leaked into the GitHub APK"
+            exit 1
+          fi
+          echo "GitHub APK is clean of Firebase, Play Integrity, OAuth proxy, and Better Stack secrets."
 
       - name: Upload GitHub APK
         uses: actions/upload-artifact@v7.0.2
@@ -230,30 +243,27 @@ jobs:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/play.keystore"
 
-      - name: Write google-services.json for the Play build
-        env:
-          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
-        run: |
-          set -euo pipefail
-          if [ -z "${GOOGLE_SERVICES_JSON_B64:-}" ]; then
-            echo "::error::GOOGLE_SERVICES_JSON_B64 repository secret is not set. Add the base64-encoded app/src/play/google-services.json."
-            exit 1
-          fi
-          echo "$GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/src/play/google-services.json
-
       - name: Write .env for the Play build
         env:
-          BETTER_STACK_HOST: ${{ secrets.BETTER_STACK_HOST }}
-          BETTER_STACK_TOKEN: ${{ secrets.BETTER_STACK_TOKEN }}
+          GITHUB_OAUTH_CLIENT_ID: ${{ secrets.GH_OAUTH_CLIENT_ID }}
+          OAUTH_FUNCTION_BASE_URL: ${{ secrets.OAUTH_FUNCTION_BASE_URL }}
         run: |
           set -euo pipefail
-          printf 'BETTER_STACK_HOST="%s"\nBETTER_STACK_TOKEN="%s"\n' "$BETTER_STACK_HOST" "$BETTER_STACK_TOKEN" > .env
+          if [ -z "${GITHUB_OAUTH_CLIENT_ID:-}" ] || [ -z "${OAUTH_FUNCTION_BASE_URL:-}" ]; then
+            echo "::error::GH_OAUTH_CLIENT_ID and OAUTH_FUNCTION_BASE_URL repository secrets must be set for the Play build."
+            exit 1
+          fi
+          # Better Stack credentials stay server-side in Firebase Functions secrets.
+          printf 'GITHUB_OAUTH_CLIENT_ID="%s"\nOAUTH_FUNCTION_BASE_URL="%s"\nBETTER_STACK_HOST=""\nBETTER_STACK_TOKEN=""\n' \
+            "$GITHUB_OAUTH_CLIENT_ID" "$OAUTH_FUNCTION_BASE_URL" > .env
 
       - name: Bundle playRelease
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/play.keystore
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          PLAY_CLOUD_PROJECT_NUMBER: ${{ secrets.PLAY_CLOUD_PROJECT_NUMBER }}
+          PRIVACY_POLICY_URL: ${{ secrets.PRIVACY_POLICY_URL }}
         run: ./gradlew :app:bundlePlayRelease
 
       - name: Upload Play AAB

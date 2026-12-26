@@ -168,6 +168,7 @@ class LocalFolderConflictScanner(
             val summaryMsg = when {
                 queued == 0 && normalized == 0 && crlfFound == 0 ->
                     "Clean! Scanned $scanned file(s) with zero conflicts."
+
                 else ->
                     "Scanned $scanned file(s): $normalized CRLF fixed, $queued queued for review."
             }

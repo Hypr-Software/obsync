@@ -68,6 +68,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hypr.obsync.R
+import com.hypr.obsync.config.DistributionConfig
 import com.hypr.obsync.data.github.GitHubRepoDto
 import com.hypr.obsync.data.prefs.AuthMethod
 import com.hypr.obsync.feedback.FeedbackCue
@@ -132,7 +133,7 @@ fun OnboardingScreen(
     )
     val coroutineScope = rememberCoroutineScope()
 
-    var showPatInput by rememberSaveable { mutableStateOf(false) }
+    var showPatInput by rememberSaveable { mutableStateOf(!DistributionConfig.isOAuthEnabled) }
     var patToken by rememberSaveable { mutableStateOf("") }
 
     LaunchedEffect(uiState.onboarding.currentStep, accessiblePageCount) {
@@ -232,7 +233,7 @@ fun OnboardingScreen(
                             onSignInWithGitHub = onSignInWithGitHub,
                             onSignInWithPat = onSignInWithPat,
                             onSignOut = {
-                                showPatInput = false
+                                showPatInput = !DistributionConfig.isOAuthEnabled
                                 onSignOut()
                             },
                         )
@@ -246,7 +247,7 @@ fun OnboardingScreen(
                             onRefreshRepos = onRefreshRepos,
                             onOpenGitHubRepoPicker = onOpenGitHubRepoPicker,
                             onSignOut = {
-                                showPatInput = false
+                                showPatInput = !DistributionConfig.isOAuthEnabled
                                 onSignOut()
                             },
                         )
@@ -515,7 +516,7 @@ private fun OnboardingBottomCta(
                         isLoading = false,
                         onClick = onAdvanceStep,
                     )
-                } else {
+                } else if (DistributionConfig.isOAuthEnabled) {
                     OutlinedButton(
                         onClick = {
                             feedback?.play(if (showPatInput) FeedbackCue.UNDO else FeedbackCue.ROCKER)

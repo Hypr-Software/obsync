@@ -18,6 +18,8 @@ import com.hypr.obsync.data.github.GitHubUserDto
 import com.hypr.obsync.data.github.RemoteCommitCheckResult
 import com.hypr.obsync.data.github.RepoValidationResult
 import com.hypr.obsync.data.local.AppSwitchHabitEntity
+import com.hypr.obsync.data.local.ConflictSnapshotEntity
+import com.hypr.obsync.data.local.ConflictSnapshotRepository
 import com.hypr.obsync.data.local.ObsyncDao
 import com.hypr.obsync.data.local.ObsyncDatabase
 import com.hypr.obsync.data.local.SyncLogEntity
@@ -30,7 +32,9 @@ import com.hypr.obsync.data.local.VaultEntity
 import com.hypr.obsync.data.prefs.AuthMethod
 import com.hypr.obsync.data.prefs.ObsyncPreferences
 import com.hypr.obsync.data.prefs.ObsyncSettings
+import com.hypr.obsync.data.prefs.ThemeMode
 import com.hypr.obsync.data.prefs.TimingPreset
+import com.hypr.obsync.engine.LocalFolderConflictScanner
 import com.hypr.obsync.feedback.FeedbackCue
 import com.hypr.obsync.feedback.TapticSoundEngine
 import com.hypr.obsync.git.GitBinaryManager
@@ -187,6 +191,18 @@ class FakeObsyncPreferences(initial: ObsyncSettings = ObsyncSettings()) : Obsync
 
     override suspend fun setHapticsEnabled(enabled: Boolean) {
         state.value = state.value.copy(hapticsEnabled = enabled)
+    }
+
+    override suspend fun setThemeMode(mode: ThemeMode) {
+        state.value = state.value.copy(themeMode = mode)
+    }
+
+    override suspend fun setPreferRebase(enabled: Boolean) {
+        state.value = state.value.copy(preferRebase = enabled)
+    }
+
+    override suspend fun setAutoNormalizeLineEndings(enabled: Boolean) {
+        state.value = state.value.copy(autoNormalizeLineEndings = enabled)
     }
 
     override suspend fun getOrCreateTelemetryInstallId(): String = "test-install-id"
@@ -414,8 +430,7 @@ class FakeTimingRepository : TimingRepository {
     override val modelStateFlow: Flow<TimingModelStateEntity?> = modelState
     override val recentTransitionsFlow: Flow<List<TimingTransitionEntity>> = transitions
 
-    override suspend fun getHabit(packageName: String): AppSwitchHabitEntity? =
-        habits.value.firstOrNull { it.packageName == packageName }
+    override suspend fun getHabit(packageName: String): AppSwitchHabitEntity? = habits.value.firstOrNull { it.packageName == packageName }
 
     override suspend fun getAllHabits(): List<AppSwitchHabitEntity> = habits.value
 
@@ -472,9 +487,66 @@ class FakeBackgroundSyncDispatcher(
     }
 }
 
+class FakeConflictSnapshotRepository : ConflictSnapshotRepository {
+    private val snapshots = MutableStateFlow<List<ConflictSnapshotEntity>>(emptyList())
+    private var nextId = 1L
+
+    override val allSnapshots: Flow<List<ConflictSnapshotEntity>> = snapshots
+    override val pendingReview: Flow<List<ConflictSnapshotEntity>> = snapshots
+
+    override suspend fun getById(id: Long): ConflictSnapshotEntity? = snapshots.value.firstOrNull { it.id == id }
+
+    override suspend fun recordSnapshot(snapshot: ConflictSnapshotEntity): Long {
+        val id = if (snapshot.id > 0L) snapshot.id else nextId++
+        snapshots.value = snapshots.value.filterNot { it.id == id } + snapshot.copy(id = id)
+        return id
+    }
+
+    override suspend fun markResolved(
+        id: Long,
+        strategyLabel: String,
+        summary: String,
+        resolvedContent: String,
+    ) {
+        snapshots.value = snapshots.value.map {
+            if (it.id == id) {
+                it.copy(
+                    status = "MANUALLY_RESOLVED",
+                    strategyLabel = strategyLabel,
+                    summary = summary,
+                    resolvedContent = resolvedContent,
+                    resolvedAtMs = System.currentTimeMillis(),
+                    canUndo = true,
+                )
+            } else {
+                it
+            }
+        }
+    }
+
+    override suspend fun markUndone(id: Long, status: String, summary: String) {
+        snapshots.value = snapshots.value.map {
+            if (it.id == id) {
+                it.copy(status = status, summary = summary, undoneAtMs = System.currentTimeMillis())
+            } else {
+                it
+            }
+        }
+    }
+
+    override suspend fun deleteById(id: Long) {
+        snapshots.value = snapshots.value.filterNot { it.id == id }
+    }
+
+    override suspend fun clearAll() {
+        snapshots.value = emptyList()
+    }
+}
+
 class FakeAppContainer(application: Application) : AppContainer {
     val fakePreferences = FakeObsyncPreferences()
     val fakeDao = FakeObsyncDao()
+    val fakeConflictSnapshotRepository = FakeConflictSnapshotRepository()
     val fakeTimingRepository = FakeTimingRepository()
     val fakeTapticSoundEngine = FakeTapticSoundEngine()
     val fakeGitHubRepository = FakeGitHubRepository()
@@ -489,6 +561,8 @@ class FakeAppContainer(application: Application) : AppContainer {
     override val database: ObsyncDatabase
         get() = error("Database is not available in unit tests")
     override val dao: ObsyncDao = fakeDao
+    override val conflictSnapshotRepository: ConflictSnapshotRepository = fakeConflictSnapshotRepository
+    override val localFolderScanner = LocalFolderConflictScanner(application, fakeConflictSnapshotRepository)
     override val timingRepository: TimingRepository = fakeTimingRepository
     override val timingStore = AdaptiveTimingStore(fakeTimingRepository)
     override val dirtyTracker = VaultDirtyTracker()

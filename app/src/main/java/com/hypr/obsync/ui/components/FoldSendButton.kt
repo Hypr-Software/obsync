@@ -477,8 +477,10 @@ fun FoldSendButton(
                     AnimatedContent(
                         targetState = if (isDone || isFailed) labelText else label,
                         transitionSpec = {
-                            (fadeIn(tween((weightMs * 0.8f).coerceAtLeast(120f).toInt(), easing = FoldEase)) +
-                                slideInVertically(tween((weightMs * 0.8f).coerceAtLeast(120f).toInt(), easing = FoldEase)) { 8 }) togetherWith
+                            (
+                                fadeIn(tween((weightMs * 0.8f).coerceAtLeast(120f).toInt(), easing = FoldEase)) +
+                                    slideInVertically(tween((weightMs * 0.8f).coerceAtLeast(120f).toInt(), easing = FoldEase)) { 8 }
+                                ) togetherWith
                                 fadeOut(tween(110))
                         },
                         label = "fold_send_label",

@@ -142,159 +142,159 @@ fun FeedbackScreen(
                 .background(HeroCanvasBlack),
             contentAlignment = Alignment.TopCenter,
         ) {
-        SubtleDotMatrixBackground(
-            dotColor = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.fillMaxSize(),
-        )
-
-        Column(
-            modifier = Modifier
-                .widthIn(max = 560.dp)
-                .fillMaxSize()
-                .windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                ),
-        ) {
-            FeedbackStepperBar(
-                currentStep = currentStep,
-                totalSteps = 2,
-                onBackClick = handleBack,
+            SubtleDotMatrixBackground(
+                dotColor = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.fillMaxSize(),
             )
-
-            AnimatedContent(
-                targetState = currentStep,
-                transitionSpec = {
-                    val forward = targetState > initialState
-                    val slideSpec = spring<androidx.compose.ui.unit.IntOffset>(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessMediumLow,
-                    )
-                    (slideInHorizontally(slideSpec) { if (forward) it else -it } + fadeIn(tween(180))) togetherWith
-                        (slideOutHorizontally(slideSpec) { if (forward) -it else it } + fadeOut(tween(140)))
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                label = "feedback_step_transition",
-            ) { step ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 24.dp)
-                        .padding(bottom = 24.dp),
-                    horizontalAlignment = Alignment.Start,
-                ) {
-                    FeedbackStepHeader(
-                        type = type,
-                        step = step,
-                    )
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    if (step == 0) {
-                        FeedbackWriteStep(
-                            type = type,
-                            title = draft.title,
-                            description = draft.description,
-                            titleError = if (showValidationErrors) validation.titleError else null,
-                            descriptionError = if (showValidationErrors) validation.descriptionError else null,
-                            onTitleChange = {
-                                if (draft.errorMessage.isNotBlank()) onClearError()
-                                onTitleChange(it)
-                            },
-                            onDescriptionChange = {
-                                if (draft.errorMessage.isNotBlank()) onClearError()
-                                onDescriptionChange(it)
-                            },
-                        )
-                    } else {
-                        FeedbackReviewStep(
-                            type = type,
-                            title = draft.title.trim(),
-                            description = draft.description.trim(),
-                            includeDiagnostics = draft.includeDiagnostics,
-                            diagnostics = diagnostics,
-                            errorMessage = draft.errorMessage,
-                            onIncludeDiagnosticsChange = {
-                                feedback?.playToggle(it)
-                                onIncludeDiagnosticsChange(it)
-                            },
-                            onEditClick = {
-                                feedback?.play(FeedbackCue.UNDO)
-                                currentStep = 0
-                            },
-                            onDismissError = {
-                                onClearError()
-                                sendResetSignal++
-                            },
-                        )
-                    }
-                }
-            }
 
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .background(bottomBackdropBrush)
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .padding(horizontal = 24.dp, vertical = 18.dp),
+                    .widthIn(max = 560.dp)
+                    .fillMaxSize()
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                    ),
             ) {
-                if (currentStep == 0) {
-                    Button(
-                        onClick = {
-                            if (validation.isValid) {
-                                feedback?.play(FeedbackCue.ROCKER)
-                                showValidationErrors = false
-                                onClearError()
-                                currentStep = 1
-                            } else {
-                                showValidationErrors = true
-                                feedback?.play(FeedbackCue.SHAKE)
-                            }
-                        },
-                        shape = CircleShape,
+                FeedbackStepperBar(
+                    currentStep = currentStep,
+                    totalSteps = 2,
+                    onBackClick = handleBack,
+                )
+
+                AnimatedContent(
+                    targetState = currentStep,
+                    transitionSpec = {
+                        val forward = targetState > initialState
+                        val slideSpec = spring<androidx.compose.ui.unit.IntOffset>(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
+                        )
+                        (slideInHorizontally(slideSpec) { if (forward) it else -it } + fadeIn(tween(180))) togetherWith
+                            (slideOutHorizontally(slideSpec) { if (forward) -it else it } + fadeOut(tween(140)))
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    label = "feedback_step_transition",
+                ) { step ->
+                    Column(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = FeedbackButtonHeight)
-                            .testTag("feedback_continue_button"),
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 24.dp)
+                            .padding(bottom = 24.dp),
+                        horizontalAlignment = Alignment.Start,
                     ) {
-                        Text(
-                            text = stringResource(R.string.common_continue),
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                        FeedbackStepHeader(
+                            type = type,
+                            step = step,
+                        )
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        if (step == 0) {
+                            FeedbackWriteStep(
+                                type = type,
+                                title = draft.title,
+                                description = draft.description,
+                                titleError = if (showValidationErrors) validation.titleError else null,
+                                descriptionError = if (showValidationErrors) validation.descriptionError else null,
+                                onTitleChange = {
+                                    if (draft.errorMessage.isNotBlank()) onClearError()
+                                    onTitleChange(it)
+                                },
+                                onDescriptionChange = {
+                                    if (draft.errorMessage.isNotBlank()) onClearError()
+                                    onDescriptionChange(it)
+                                },
+                            )
+                        } else {
+                            FeedbackReviewStep(
+                                type = type,
+                                title = draft.title.trim(),
+                                description = draft.description.trim(),
+                                includeDiagnostics = draft.includeDiagnostics,
+                                diagnostics = diagnostics,
+                                errorMessage = draft.errorMessage,
+                                onIncludeDiagnosticsChange = {
+                                    feedback?.playToggle(it)
+                                    onIncludeDiagnosticsChange(it)
+                                },
+                                onEditClick = {
+                                    feedback?.play(FeedbackCue.UNDO)
+                                    currentStep = 0
+                                },
+                                onDismissError = {
+                                    onClearError()
+                                    sendResetSignal++
+                                },
+                            )
+                        }
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(bottomBackdropBrush)
+                        .navigationBarsPadding()
+                        .imePadding()
+                        .padding(horizontal = 24.dp, vertical = 18.dp),
+                ) {
+                    if (currentStep == 0) {
+                        Button(
+                            onClick = {
+                                if (validation.isValid) {
+                                    feedback?.play(FeedbackCue.ROCKER)
+                                    showValidationErrors = false
+                                    onClearError()
+                                    currentStep = 1
+                                } else {
+                                    showValidationErrors = true
+                                    feedback?.play(FeedbackCue.SHAKE)
+                                }
+                            },
+                            shape = CircleShape,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = FeedbackButtonHeight)
+                                .testTag("feedback_continue_button"),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.common_continue),
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    } else {
+                        FoldSendButton(
+                            onSend = {
+                                feedback?.play(FeedbackCue.ROCKER)
+                                onSubmit()
+                            },
+                            label = stringResource(
+                                if (type == FeedbackType.BUG) R.string.feedback_send_bug else R.string.feedback_send_feature,
+                            ),
+                            pendingLabel = stringResource(R.string.feedback_sending),
+                            successLabel = stringResource(R.string.feedback_sent),
+                            retryLabel = stringResource(R.string.feedback_try_again),
+                            height = FeedbackButtonHeight,
+                            radius = 30.dp,
+                            resetSignal = sendResetSignal,
+                            onSuccessFinished = {
+                                feedback?.play(FeedbackCue.SEAL)
+                                onSuccessComplete()
+                            },
+                            onError = {
+                                feedback?.play(FeedbackCue.SHAKE)
+                            },
+                            testTag = "feedback_submit_button",
                         )
                     }
-                } else {
-                    FoldSendButton(
-                        onSend = {
-                            feedback?.play(FeedbackCue.ROCKER)
-                            onSubmit()
-                        },
-                        label = stringResource(
-                            if (type == FeedbackType.BUG) R.string.feedback_send_bug else R.string.feedback_send_feature,
-                        ),
-                        pendingLabel = stringResource(R.string.feedback_sending),
-                        successLabel = stringResource(R.string.feedback_sent),
-                        retryLabel = stringResource(R.string.feedback_try_again),
-                        height = FeedbackButtonHeight,
-                        radius = 30.dp,
-                        resetSignal = sendResetSignal,
-                        onSuccessFinished = {
-                            feedback?.play(FeedbackCue.SEAL)
-                            onSuccessComplete()
-                        },
-                        onError = {
-                            feedback?.play(FeedbackCue.SHAKE)
-                        },
-                        testTag = "feedback_submit_button",
-                    )
                 }
             }
         }
-    }
     }
 }
 
