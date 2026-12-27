@@ -11,7 +11,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="https"
-                    android:host="gen-lang-client-0817493717.firebaseapp.com"
+                    android:host="${firebaseWebHost}"
                     android:pathPrefix="/github-installed" />
             </intent-filter>
         </activity>

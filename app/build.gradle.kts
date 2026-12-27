@@ -124,6 +124,10 @@ android {
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     buildConfigField("String", "GITHUB_APP_SLUG", "\"ob-sync\"")
+    // Host of the Firebase Hosting page that handles the GitHub App install
+    // redirect (play flavor manifest). Staging overrides this via CI env.
+    manifestPlaceholders["firebaseWebHost"] = (System.getenv("FIREBASE_WEB_HOST") ?: "").trim().trim('"')
+      .ifEmpty { "gen-lang-client-0817493717.firebaseapp.com" }
     val playCloudProjectNumber = (System.getenv("PLAY_CLOUD_PROJECT_NUMBER") ?: "").trim().trim('"')
     val privacyPolicyUrl = (System.getenv("PRIVACY_POLICY_URL") ?: "").trim().trim('"')
     buildConfigField("String", "PLAY_CLOUD_PROJECT_NUMBER", "\"$playCloudProjectNumber\"")

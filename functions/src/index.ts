@@ -25,7 +25,7 @@
  *   firebase deploy --only functions
  */
 import { createSign } from "node:crypto";
-import { defineSecret } from "firebase-functions/params";
+import { defineSecret, defineString } from "firebase-functions/params";
 import { onRequest } from "firebase-functions/v2/https";
 
 const GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token";
@@ -34,10 +34,12 @@ const PLAY_INTEGRITY_PACKAGE = "com.hypr.obsync";
 const METADATA_TOKEN_URL =
   "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token";
 
-const ALLOWED_REDIRECT_URIS = new Set([
-  "obsync://auth/callback",
-  "https://gen-lang-client-0817493717.firebaseapp.com/github-installed",
-]);
+// Host of the Firebase Hosting page that catches the GitHub App install redirect.
+// Defaults to the production project so existing deploys keep working; staging
+// overrides it via functions/.env.<project> (or the WEB_REDIRECT_HOST env var).
+const webRedirectHost = defineString("WEB_REDIRECT_HOST", {
+  default: "gen-lang-client-0817493717.firebaseapp.com",
+});
 
 const clientId = defineSecret("GITHUB_OAUTH_CLIENT_ID");
 const clientSecret = defineSecret("GITHUB_OAUTH_CLIENT_SECRET");
@@ -89,6 +91,17 @@ interface PlayIntegrityDecodeResponse {
       deviceRecognitionVerdict?: string[];
     };
   };
+}
+
+function allowedRedirectUris(): Set<string> {
+  const host = webRedirectHost
+    .value()
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/+$/, "");
+  const uris = new Set(["obsync://auth/callback"]);
+  if (host) uris.add(`https://${host}/github-installed`);
+  return uris;
 }
 
 function githubTokenParams(extra: Record<string, string>): URLSearchParams {
@@ -447,7 +460,7 @@ export const oauth = onRequest(
         res.status(400).json({ error: "missing_params" });
         return;
       }
-      if (!ALLOWED_REDIRECT_URIS.has(redirectUri)) {
+      if (!allowedRedirectUris().has(redirectUri)) {
         res.status(400).json({ error: "invalid_redirect_uri" });
         return;
       }
