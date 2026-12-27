@@ -155,8 +155,9 @@ jobs:
         with:
           path: |
             /usr/local/lib/android/sdk/system-images
+            /usr/local/lib/android/sdk/emulator
             ~/.android/avd
-          key: android-gmd-${{ runner.os }}-api36-v1
+          key: android-gmd-${{ runner.os }}-api36-v2
           restore-keys: |
             android-gmd-${{ runner.os }}-
 
@@ -168,6 +169,15 @@ jobs:
 
       - name: Accept Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      # /usr/local/lib/android/sdk/emulator is not preinstalled on fresh
+      # runners, and AGP skips auto-installing it when the system-image cache
+      # hits. Install it explicitly and verify the binary is present.
+      - name: Install Android Emulator
+        run: |
+          set -euo pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "emulator" > /dev/null || true
+          test -x "$ANDROID_HOME/emulator/emulator"
 
       - name: Instrumented tests on API 36
         run: >-
