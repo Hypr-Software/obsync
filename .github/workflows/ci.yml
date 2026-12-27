@@ -2,84 +2,133 @@ name: CI
 
 on:
   pull_request:
-  push:
-    branches-ignore: [main, staging]
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.head_ref || github.ref_name }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
-jobs:
-  verify:
-    name: Format, lint and unit tests
-    runs-on: blacksmith-4vcpu-ubuntu-2604
-    timeout-minutes: 15
-    steps:
-      - uses: useblacksmith/checkout@v1
-        with:
-          fetch-depth: 0
+env:
+  CI: "true"
+  TZ: UTC
+  NO_COLOR: "1"
+  GH_PROMPT_DISABLED: "1"
+  GH_SPINNER_DISABLED: "1"
+  GH_NO_UPDATE_NOTIFIER: "1"
+  GH_PAGER: cat
 
-      - uses: actions/setup-java@v6.3.0
+jobs:
+  # Cheap gate first: lint + unit tests on both flavors. Everything heavier
+  # waits on this so a red PR fails fast without paying for release builds.
+  verify:
+    name: Verify
+    uses: ./.github/workflows/verify.yml
+    secrets:
+      GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+
+  functions-check:
+    name: Functions typecheck
+    runs-on: blacksmith-4vcpu-ubuntu-2604
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+
+      - name: Install functions dependencies
+        working-directory: functions
+        run: npm ci --no-audit --no-fund
+
+      - name: Build functions
+        working-directory: functions
+        run: npm run build
+
+  release-scan:
+    name: Assemble releases and scan the GitHub APK
+    needs: [verify, functions-check]
+    runs-on: blacksmith-4vcpu-ubuntu-2604
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
 
-      - uses: gradle/actions/setup-gradle@v6.5.0
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
-      - name: Resolve version gate
-        run: bash .github/scripts/resolve-version.sh
-
-      - name: Write google-services.json for the Play build
-        env:
-          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+      - name: Write blank .env for the release builds
         run: |
           set -euo pipefail
-          if [ -n "${GOOGLE_SERVICES_JSON_B64:-}" ]; then
-            echo "$GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/src/play/google-services.json
-          else
-            echo "::warning::GOOGLE_SERVICES_JSON_B64 is not set; Play builds run without google-services.json."
-          fi
-
-      - name: Write dummy .env for unit tests
-        run: |
           cat <<'EOF' > .env
-          GITHUB_OAUTH_CLIENT_ID="dummy_oauth_client_id"
-          OAUTH_FUNCTION_BASE_URL="https://example.test/"
+          GITHUB_OAUTH_CLIENT_ID=""
+          OAUTH_FUNCTION_BASE_URL=""
+          BETTER_STACK_HOST=""
+          BETTER_STACK_TOKEN=""
           EOF
 
-      - name: Ktlint, Android Lint and unit tests
+      # Signing is required by both release build types; a throwaway key is
+      # enough because this job only verifies the build and scans the dex.
+      - name: Generate throwaway keystore
         run: |
-          set -uo pipefail
-          transient_pattern='(HTTP 429|Too Many Requests|rate limit|Read timed out|Connect timed out|SocketTimeoutException|Connection reset|Connection refused|UnknownHostException|Temporary failure in name resolution|No route to host|Network is unreachable|Could not resolve host|Could not GET|Could not HEAD|Could not transfer artifact|failed to download|502 Bad Gateway|503 Service Unavailable|504 Gateway Timeout|Remote host terminated the handshake)'
-          for attempt in 1 2 3; do
-            log="${RUNNER_TEMP}/gradle-attempt-${attempt}.log"
-            if ./gradlew :app:ktlintCheck :app:lintPlayDebug :app:lintGithubDebug :app:testPlayDebugUnitTest -Proborazzi.test.verify=true 2>&1 | tee "$log"; then
-              exit 0
-            fi
-            status="${PIPESTATUS[0]}"
-            if ! grep -Eiq "$transient_pattern" "$log"; then
-              echo "::error::Gradle failed with a non-transient error (exit $status); not retrying"
-              exit "$status"
-            fi
-            if [ "$attempt" -lt 3 ]; then
-              echo "::warning::Gradle attempt $attempt/3 failed with a transient error; retrying in 30s"
-              sleep 30
-            fi
-          done
-          echo "::error::Gradle failed after 3 attempts"
-          exit 1
+          set -euo pipefail
+          "$JAVA_HOME/bin/keytool" -genkeypair \
+            -keystore "$RUNNER_TEMP/ci.keystore" \
+            -storepass android \
+            -alias upload \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=CI,O=Obsync,C=AU"
 
-      - name: Upload test screenshots on failure
-        if: failure()
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: roborazzi-report
-          path: |
-            app/build/outputs/roborazzi
-            app/build/reports/roborazzi
-            app/build/reports/tests
-          if-no-files-found: ignore
+      - name: Assemble githubRelease and playRelease
+        env:
+          GITHUB_KEYSTORE_PATH: ${{ runner.temp }}/ci.keystore
+          GITHUB_KEY_ALIAS: upload
+          GITHUB_STORE_PASSWORD: android
+          GITHUB_KEY_PASSWORD: android
+          KEYSTORE_PATH: ${{ runner.temp }}/ci.keystore
+          STORE_PASSWORD: android
+          KEY_PASSWORD: android
+          PLAY_CLOUD_PROJECT_NUMBER: ""
+          PRIVACY_POLICY_URL: ""
+        run: bash .github/scripts/gradle-run.sh :app:assembleGithubRelease :app:assemblePlayRelease
+
+      - name: Verify the GitHub APK contains no Firebase, Cloud Functions, or Play Integrity
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/github/release/app-github-release.apk
+          scan_dir="$RUNNER_TEMP/github-apk-scan"
+          rm -rf "$scan_dir"
+          mkdir -p "$scan_dir"
+          unzip -q "$apk" 'classes*.dex' -d "$scan_dir"
+          if grep -a -rqE 'com/google/firebase|com/google/android/play/core/integrity|cloudfunctions\.net|firebaseapp\.com' "$scan_dir"; then
+            echo "::error::Firebase, Cloud Functions, or Play Integrity references leaked into the GitHub APK"
+            exit 1
+          fi
+          echo "GitHub APK is clean of Firebase, Play Integrity, and Cloud Functions references."
+
+  gate:
+    name: CI Success
+    if: ${{ always() }}
+    needs: [verify, functions-check, release-scan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify all required jobs passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: echo "$NEEDS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")'
