@@ -97,10 +97,13 @@ jobs:
             echo "::error::STAGING_FIREBASE_TOKEN and STAGING_FIREBASE_PROJECT_ID staging secrets must be set."
             exit 1
           fi
+          # --force: CI cannot answer interactive prompts such as the
+          # Functions cleanup-policy setup.
           ./functions/node_modules/.bin/firebase deploy \
             --only functions \
             --project "$FIREBASE_PROJECT_ID" \
-            --non-interactive
+            --non-interactive \
+            --force
 
   device:
     name: Instrumented tests (Gradle Managed Devices)
