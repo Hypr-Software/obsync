@@ -116,10 +116,13 @@ jobs:
             echo "::error::FIREBASE_TOKEN and FIREBASE_PROJECT_ID production secrets must be set."
             exit 1
           fi
+          # --force: CI cannot answer interactive prompts such as the
+          # Functions cleanup-policy setup.
           ./functions/node_modules/.bin/firebase deploy \
             --only functions \
             --project "$FIREBASE_PROJECT_ID" \
-            --non-interactive
+            --non-interactive \
+            --force
 
   play-bundle:
     name: Build signed Play AAB (production)
