@@ -111,6 +111,23 @@ jobs:
           BETTER_STACK_TOKEN=""
           EOF
 
+      # debug.keystore is gitignored, and the debug build type uses the
+      # debugConfig signing config pointing at $rootDir/debug.keystore.
+      # Generate the standard Android debug key so instrumented tests can
+      # validate signing on a clean CI checkout.
+      - name: Generate debug keystore
+        run: |
+          set -euo pipefail
+          "$JAVA_HOME/bin/keytool" -genkeypair \
+            -keystore "$GITHUB_WORKSPACE/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
       - name: Cache emulator system images and AVDs
         uses: actions/cache@v6.1.0
         with:
