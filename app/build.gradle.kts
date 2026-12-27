@@ -1,7 +1,7 @@
 // Single source of truth for the app version. Bump `appVersionName` for every
 // release; CI tags it as `v<appVersionName>` and verifies the tag matches.
 // `versionCode` is derived from it: MAJOR * 10000 + MINOR * 100 + PATCH.
-val appVersionName = "1.0.0"
+val appVersionName = "1.1.0"
 
 fun semverCode(name: String): Int {
   val match = Regex("""^(\d+)\.(\d+)\.(\d+)$""").matchEntire(name)
