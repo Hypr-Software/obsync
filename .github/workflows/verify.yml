@@ -1,0 +1,101 @@
+name: Verify
+
+on:
+  workflow_call:
+    inputs:
+      check-tag:
+        description: Reject an existing release tag that points at another commit
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      GOOGLE_SERVICES_JSON_B64:
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  CI: "true"
+  TZ: UTC
+  NO_COLOR: "1"
+  GH_PROMPT_DISABLED: "1"
+  GH_SPINNER_DISABLED: "1"
+  GH_NO_UPDATE_NOTIFIER: "1"
+  GH_PAGER: cat
+
+jobs:
+  verify:
+    name: Format, lint and unit tests
+    runs-on: blacksmith-4vcpu-ubuntu-2604
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Resolve version gate
+        run: bash .github/scripts/resolve-version.sh
+
+      - name: Reject an existing tag for an unbumped version
+        if: inputs.check-tag
+        run: |
+          set -euo pipefail
+          if git rev-parse -q --verify "refs/tags/$RELEASE_TAG" >/dev/null; then
+            tag_commit=$(git rev-list -n 1 "$RELEASE_TAG")
+            if [ "$tag_commit" != "$GITHUB_SHA" ]; then
+              echo "::error::$RELEASE_TAG already points to $tag_commit, not $GITHUB_SHA. Bump appVersionName in app/build.gradle.kts."
+              exit 1
+            fi
+            echo "Re-running the release for $RELEASE_TAG on the same commit."
+          fi
+
+      - name: Write google-services.json for the Play build
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -n "${GOOGLE_SERVICES_JSON_B64:-}" ]; then
+            echo "$GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/src/play/google-services.json
+          else
+            echo "::warning::GOOGLE_SERVICES_JSON_B64 is not set; Play builds run without google-services.json."
+          fi
+
+      - name: Write dummy .env for unit tests
+        run: |
+          cat <<'EOF' > .env
+          GITHUB_OAUTH_CLIENT_ID="dummy_oauth_client_id"
+          OAUTH_FUNCTION_BASE_URL="https://example.test/"
+          BETTER_STACK_HOST=""
+          BETTER_STACK_TOKEN=""
+          EOF
+
+      - name: Ktlint, Android Lint and unit tests
+        run: >-
+          bash .github/scripts/gradle-run.sh
+          :app:ktlintCheck
+          :app:lintPlayDebug
+          :app:lintGithubDebug
+          :app:testPlayDebugUnitTest
+          :app:testGithubDebugUnitTest
+          -Proborazzi.test.verify=true
+
+      - name: Upload test screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verify-reports
+          path: |
+            app/build/outputs/roborazzi
+            app/build/reports/roborazzi
+            app/build/reports/tests
+          if-no-files-found: ignore
+          retention-days: 7

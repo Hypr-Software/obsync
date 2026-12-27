@@ -10,93 +10,115 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  CI: "true"
+  TZ: UTC
+  NO_COLOR: "1"
+  GH_PROMPT_DISABLED: "1"
+  GH_SPINNER_DISABLED: "1"
+  GH_NO_UPDATE_NOTIFIER: "1"
+  GH_PAGER: cat
 
 jobs:
+  # Cheap gate first: lint, unit tests and the version/tag check.
   verify:
-    name: Verify version, format, lint and unit tests
+    name: Verify
+    uses: ./.github/workflows/verify.yml
+    with:
+      check-tag: true
+    secrets:
+      GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+
+  functions-check:
+    name: Functions typecheck
+    runs-on: blacksmith-4vcpu-ubuntu-2604
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+
+      - name: Install functions dependencies
+        working-directory: functions
+        run: npm ci --no-audit --no-fund
+
+      - name: Build functions
+        working-directory: functions
+        run: npm run build
+
+  deploy-functions:
+    name: Deploy Firebase Functions (staging)
+    needs: [verify, functions-check]
     runs-on: blacksmith-4vcpu-ubuntu-2604
     timeout-minutes: 15
+    environment: staging
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          persist-credentials: false
 
-      - uses: actions/setup-java@v6.3.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
-          distribution: temurin
-          java-version: "21"
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
 
-      - uses: gradle/actions/setup-gradle@v6.5.0
-        with:
-          cache-read-only: false
+      - name: Install functions dependencies
+        working-directory: functions
+        run: npm ci --no-audit --no-fund
 
-      - name: Resolve version gate
-        run: bash .github/scripts/resolve-version.sh
-
-      - name: Reject an existing tag for an unbumped version
+      - name: Point functions at the staging web redirect host
+        env:
+          FIREBASE_PROJECT_ID: ${{ secrets.STAGING_FIREBASE_PROJECT_ID }}
+          FIREBASE_WEB_HOST: ${{ secrets.STAGING_FIREBASE_WEB_HOST }}
         run: |
           set -euo pipefail
-          if git rev-parse -q --verify "refs/tags/$RELEASE_TAG" >/dev/null; then
-            tag_commit=$(git rev-list -n 1 "$RELEASE_TAG")
-            if [ "$tag_commit" != "$GITHUB_SHA" ]; then
-              echo "::error::$RELEASE_TAG already points to $tag_commit, not $GITHUB_SHA. Bump appVersionName in app/build.gradle.kts."
-              exit 1
-            fi
-            echo "Re-running the release for $RELEASE_TAG on the same commit."
+          if [ -z "${FIREBASE_PROJECT_ID:-}" ] || [ -z "${FIREBASE_WEB_HOST:-}" ]; then
+            echo "::error::STAGING_FIREBASE_PROJECT_ID and STAGING_FIREBASE_WEB_HOST staging secrets must be set."
+            exit 1
           fi
+          printf 'WEB_REDIRECT_HOST=%s\n' "$FIREBASE_WEB_HOST" > "functions/.env.${FIREBASE_PROJECT_ID}"
 
-      - name: Write .env for verification
+      - name: Deploy functions to staging
+        env:
+          FIREBASE_TOKEN: ${{ secrets.STAGING_FIREBASE_TOKEN }}
+          FIREBASE_PROJECT_ID: ${{ secrets.STAGING_FIREBASE_PROJECT_ID }}
         run: |
           set -euo pipefail
-          # Dummy Play OAuth values so OnboardingScreenTest exercises the OAuth
-          # CTA; no real credentials are needed for unit tests. The GitHub
-          # flavor hardcodes these fields blank regardless of .env.
-          cat <<'EOF' > .env
-          GITHUB_OAUTH_CLIENT_ID="dummy_oauth_client_id"
-          OAUTH_FUNCTION_BASE_URL="https://example.test/"
-          BETTER_STACK_HOST=""
-          BETTER_STACK_TOKEN=""
-          EOF
-
-      - name: Ktlint, Android Lint and unit tests
-        run: |
-          for attempt in 1 2 3; do
-            ./gradlew :app:ktlintCheck :app:lintPlayDebug :app:lintGithubDebug :app:testPlayDebugUnitTest :app:testGithubDebugUnitTest -Proborazzi.test.verify=true && exit 0
-            echo "::warning::Gradle attempt $attempt/3 failed; retrying in 30s (transient network / 429)"
-            sleep 30
-          done
-          echo "::error::Gradle failed after 3 attempts"
-          exit 1
-
-      - name: Upload test artifacts on failure
-        if: failure()
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: verify-reports
-          path: |
-            app/build/outputs/roborazzi
-            app/build/reports/roborazzi
-            app/build/reports/tests
-          if-no-files-found: ignore
+          if [ -z "${FIREBASE_TOKEN:-}" ] || [ -z "${FIREBASE_PROJECT_ID:-}" ]; then
+            echo "::error::STAGING_FIREBASE_TOKEN and STAGING_FIREBASE_PROJECT_ID staging secrets must be set."
+            exit 1
+          fi
+          ./functions/node_modules/.bin/firebase deploy \
+            --only functions \
+            --project "$FIREBASE_PROJECT_ID" \
+            --non-interactive
 
   device:
     name: Instrumented tests (Gradle Managed Devices)
     runs-on: blacksmith-4vcpu-ubuntu-2604
-    needs: verify
+    needs: [verify, functions-check]
+    timeout-minutes: 25
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
-      - uses: actions/setup-java@v6.3.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
 
-      - uses: gradle/actions/setup-gradle@v6.5.0
-        with:
-          cache-read-only: false
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Resolve version gate
         run: bash .github/scripts/resolve-version.sh
@@ -129,7 +151,7 @@ jobs:
             -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Cache emulator system images and AVDs
-        uses: actions/cache@v6.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             /usr/local/lib/android/sdk/system-images
@@ -148,33 +170,38 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
       - name: Instrumented tests on API 36
-        run: ./gradlew :app:pixel2Api36PlayDebugAndroidTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+        run: >-
+          bash .github/scripts/gradle-run.sh
+          :app:pixel2Api36PlayDebugAndroidTest
+          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
 
       - name: Upload instrumented test reports on failure
         if: failure()
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: managed-device-reports
           path: app/build/outputs/androidTest-results
           if-no-files-found: ignore
+          retention-days: 7
 
   github-apk:
     name: Build signed GitHub APK (de-Googled, no telemetry)
     runs-on: blacksmith-4vcpu-ubuntu-2604
-    needs: verify
+    needs: [verify, functions-check]
+    timeout-minutes: 15
+    environment: staging
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
-      - uses: actions/setup-java@v6.3.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
 
-      - uses: gradle/actions/setup-gradle@v6.5.0
-        with:
-          cache-read-only: false
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Resolve version gate
         run: bash .github/scripts/resolve-version.sh
@@ -203,12 +230,13 @@ jobs:
           GITHUB_KEY_PASSWORD: ${{ secrets.GH_KEY_PASSWORD }}
           PLAY_CLOUD_PROJECT_NUMBER: ""
           PRIVACY_POLICY_URL: ""
-        run: ./gradlew :app:assembleGithubRelease
+        run: bash .github/scripts/gradle-run.sh :app:assembleGithubRelease
 
       - name: Verify the GitHub APK contains no backend, telemetry, Firebase, or Play Integrity
         env:
           BETTER_STACK_TOKEN: ${{ secrets.BETTER_STACK_TOKEN }}
           OAUTH_FUNCTION_BASE_URL: ${{ secrets.OAUTH_FUNCTION_BASE_URL }}
+          STAGING_OAUTH_FUNCTION_BASE_URL: ${{ secrets.STAGING_OAUTH_FUNCTION_BASE_URL }}
         run: |
           set -euo pipefail
           apk=app/build/outputs/apk/github/release/app-github-release.apk
@@ -220,10 +248,12 @@ jobs:
             echo "::error::Better Stack token leaked into the GitHub APK"
             exit 1
           fi
-          if [ -n "${OAUTH_FUNCTION_BASE_URL:-}" ] && grep -a -rqF -- "$OAUTH_FUNCTION_BASE_URL" "$scan_dir"; then
-            echo "::error::OAUTH_FUNCTION_BASE_URL leaked into the GitHub APK"
-            exit 1
-          fi
+          for base_url in "${OAUTH_FUNCTION_BASE_URL:-}" "${STAGING_OAUTH_FUNCTION_BASE_URL:-}"; do
+            if [ -n "$base_url" ] && grep -a -rqF -- "$base_url" "$scan_dir"; then
+              echo "::error::OAUTH_FUNCTION_BASE_URL leaked into the GitHub APK"
+              exit 1
+            fi
+          done
           if grep -a -rqE 'com/google/firebase|com/google/android/play/core/integrity|cloudfunctions\.net|firebaseapp\.com' "$scan_dir"; then
             echo "::error::Firebase, Cloud Functions, or Play Integrity references leaked into the GitHub APK"
             exit 1
@@ -231,29 +261,31 @@ jobs:
           echo "GitHub APK is clean of Firebase, Play Integrity, OAuth proxy, and Better Stack secrets."
 
       - name: Upload GitHub APK
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: github-apk
           path: app/build/outputs/apk/github/release/app-github-release.apk
           if-no-files-found: error
+          retention-days: 7
 
   play-bundle:
-    name: Build signed Play AAB (full features)
+    name: Build signed Play AAB (staging backend)
     runs-on: blacksmith-4vcpu-ubuntu-2604
-    needs: verify
+    needs: [verify, functions-check]
+    timeout-minutes: 20
+    environment: staging
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
-      - uses: actions/setup-java@v6.3.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
 
-      - uses: gradle/actions/setup-gradle@v6.5.0
-        with:
-          cache-read-only: false
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Resolve version gate
         run: bash .github/scripts/resolve-version.sh
@@ -263,14 +295,14 @@ jobs:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/play.keystore"
 
-      - name: Write .env for the Play build
+      - name: Write .env for the staging Play build
         env:
-          GITHUB_OAUTH_CLIENT_ID: ${{ secrets.GH_OAUTH_CLIENT_ID }}
-          OAUTH_FUNCTION_BASE_URL: ${{ secrets.OAUTH_FUNCTION_BASE_URL }}
+          GITHUB_OAUTH_CLIENT_ID: ${{ secrets.STAGING_GH_OAUTH_CLIENT_ID }}
+          OAUTH_FUNCTION_BASE_URL: ${{ secrets.STAGING_OAUTH_FUNCTION_BASE_URL }}
         run: |
           set -euo pipefail
           if [ -z "${GITHUB_OAUTH_CLIENT_ID:-}" ] || [ -z "${OAUTH_FUNCTION_BASE_URL:-}" ]; then
-            echo "::error::GH_OAUTH_CLIENT_ID and OAUTH_FUNCTION_BASE_URL repository secrets must be set for the Play build."
+            echo "::error::STAGING_GH_OAUTH_CLIENT_ID and STAGING_OAUTH_FUNCTION_BASE_URL staging secrets must be set for the staging Play build."
             exit 1
           fi
           # Better Stack credentials stay server-side in Firebase Functions secrets.
@@ -282,56 +314,48 @@ jobs:
           KEYSTORE_PATH: ${{ runner.temp }}/play.keystore
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          FIREBASE_WEB_HOST: ${{ secrets.STAGING_FIREBASE_WEB_HOST }}
           PLAY_CLOUD_PROJECT_NUMBER: ${{ secrets.PLAY_CLOUD_PROJECT_NUMBER }}
           PRIVACY_POLICY_URL: ${{ secrets.PRIVACY_POLICY_URL }}
-        run: ./gradlew :app:bundlePlayRelease
+        run: bash .github/scripts/gradle-run.sh :app:bundlePlayRelease
 
       - name: Upload Play AAB
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: play-bundle
           path: app/build/outputs/bundle/playRelease/app-play-release.aab
           if-no-files-found: error
+          retention-days: 7
 
       - name: Upload Play mapping
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: play-mapping
           path: app/build/outputs/mapping/playRelease/mapping.txt
           if-no-files-found: error
+          retention-days: 7
 
-  publish:
-    name: Publish Play internal build and GitHub draft prerelease
+  publish-app:
+    name: Publish Play internal build
     runs-on: blacksmith-4vcpu-ubuntu-2604
-    needs: [verify, device, github-apk, play-bundle]
+    needs: [deploy-functions, device, github-apk, play-bundle]
+    timeout-minutes: 10
+    environment: staging
     steps:
-      - uses: useblacksmith/checkout@v1
-        with:
-          fetch-depth: 0
-
-      - name: Resolve version gate
-        run: bash .github/scripts/resolve-version.sh
-
       - name: Download Play AAB
-        uses: actions/download-artifact@v8.0.2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: play-bundle
           path: artifacts/play-bundle
 
       - name: Download Play mapping
-        uses: actions/download-artifact@v8.0.2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: play-mapping
           path: artifacts/play-mapping
 
-      - name: Download GitHub APK
-        uses: actions/download-artifact@v8.0.2
-        with:
-          name: github-apk
-          path: artifacts/github-apk
-
       - name: Upload to Play internal track
-        uses: r0adkll/upload-google-play@v1.1.5
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.hypr.obsync
@@ -340,19 +364,55 @@ jobs:
           status: completed
           mappingFile: artifacts/play-mapping/mapping.txt
 
-      - name: Create or update GitHub draft prerelease
+  # Last step: only runs after the backend and app were both deployed.
+  release:
+    name: Publish GitHub draft prerelease
+    runs-on: blacksmith-4vcpu-ubuntu-2604
+    needs: publish-app
+    timeout-minutes: 10
+    environment: staging
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve version gate
+        run: bash .github/scripts/resolve-version.sh
+
+      - name: Download GitHub APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: github-apk
+          path: artifacts/github-apk
+
+      - name: Create or refresh GitHub draft prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           apk=artifacts/github-apk/app-github-release.apk
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release edit "$RELEASE_TAG" --draft --prerelease --title "$RELEASE_TAG"
+
+          releases=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.tag_name == env.RELEASE_TAG) | "\(.id) \(.draft)"')
+
+          # A published release already exists for this version (e.g. rerun
+          # after promotion to latest): keep its state, just refresh the APK.
+          if printf '%s\n' "$releases" | awk '$2 == "false" { found = 1 } END { exit !found }'; then
+            echo "Release $RELEASE_TAG is already published; refreshing the GitHub APK asset."
             gh release upload "$RELEASE_TAG" "$apk" --clobber
-          else
-            args=(--draft --prerelease --generate-notes --title "$RELEASE_TAG")
-            if ! git rev-parse -q --verify "refs/tags/$RELEASE_TAG" >/dev/null; then
-              args+=(--target "$GITHUB_SHA")
-            fi
-            gh release create "$RELEASE_TAG" "$apk" "${args[@]}"
+            exit 0
           fi
+
+          # Drop stale drafts for this tag so reruns never pile up duplicates.
+          draft_ids=$(printf '%s\n' "$releases" | awk '$2 == "true" { print $1 }')
+          while IFS= read -r id; do
+            [ -n "$id" ] || continue
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+          done <<< "$draft_ids"
+
+          gh release create "$RELEASE_TAG" "$apk" \
+            --draft --prerelease --generate-notes \
+            --title "$RELEASE_TAG" --target "$GITHUB_SHA"
