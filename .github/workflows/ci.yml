@@ -44,12 +44,31 @@ jobs:
             echo "::warning::GOOGLE_SERVICES_JSON_B64 is not set; Play builds run without google-services.json."
           fi
 
+      - name: Write dummy .env for unit tests
+        run: |
+          cat <<'EOF' > .env
+          GITHUB_OAUTH_CLIENT_ID="dummy_oauth_client_id"
+          OAUTH_FUNCTION_BASE_URL="https://example.test/"
+          EOF
+
       - name: Ktlint, Android Lint and unit tests
         run: |
+          set -uo pipefail
+          transient_pattern='(HTTP 429|Too Many Requests|rate limit|Read timed out|Connect timed out|SocketTimeoutException|Connection reset|Connection refused|UnknownHostException|Temporary failure in name resolution|No route to host|Network is unreachable|Could not resolve host|Could not GET|Could not HEAD|Could not transfer artifact|failed to download|502 Bad Gateway|503 Service Unavailable|504 Gateway Timeout|Remote host terminated the handshake)'
           for attempt in 1 2 3; do
-            ./gradlew :app:ktlintCheck :app:lintPlayDebug :app:lintGithubDebug :app:testPlayDebugUnitTest -Proborazzi.test.verify=true && exit 0
-            echo "::warning::Gradle attempt $attempt/3 failed; retrying in 30s (transient network / 429)"
-            sleep 30
+            log="${RUNNER_TEMP}/gradle-attempt-${attempt}.log"
+            if ./gradlew :app:ktlintCheck :app:lintPlayDebug :app:lintGithubDebug :app:testPlayDebugUnitTest -Proborazzi.test.verify=true 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            status="${PIPESTATUS[0]}"
+            if ! grep -Eiq "$transient_pattern" "$log"; then
+              echo "::error::Gradle failed with a non-transient error (exit $status); not retrying"
+              exit "$status"
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "::warning::Gradle attempt $attempt/3 failed with a transient error; retrying in 30s"
+              sleep 30
+            fi
           done
           echo "::error::Gradle failed after 3 attempts"
           exit 1

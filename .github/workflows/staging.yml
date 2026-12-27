@@ -49,9 +49,12 @@ jobs:
       - name: Write .env for verification
         run: |
           set -euo pipefail
+          # Dummy Play OAuth values so OnboardingScreenTest exercises the OAuth
+          # CTA; no real credentials are needed for unit tests. The GitHub
+          # flavor hardcodes these fields blank regardless of .env.
           cat <<'EOF' > .env
-          GITHUB_OAUTH_CLIENT_ID=""
-          OAUTH_FUNCTION_BASE_URL=""
+          GITHUB_OAUTH_CLIENT_ID="dummy_oauth_client_id"
+          OAUTH_FUNCTION_BASE_URL="https://example.test/"
           BETTER_STACK_HOST=""
           BETTER_STACK_TOKEN=""
           EOF
